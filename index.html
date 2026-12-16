@@ -131,6 +131,11 @@
   .meal-t{font-size:15px; font-weight:700; color:var(--acc);}
   .meal-m{font-size:14px; line-height:1.6;}
   .diet-tips{margin:0; padding-left:20px; font-size:14px; line-height:1.7;}
+  .takeout-pick{padding:10px 0; border-top:1px solid var(--line);}
+  .takeout-pick:first-of-type{border-top:0; padding-top:0;}
+  .takeout-name{font-size:15px; font-weight:700; margin-bottom:2px;}
+  .takeout-btns{display:flex; gap:8px; margin-top:12px;}
+  .takeout-btns button{flex:1; min-width:0;}
   nav{position:fixed; left:0; right:0; bottom:0; z-index:30; background:#fff; border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom, 0px);}
   nav button{background:none; color:var(--mut); border-radius:0; padding:8px 0 10px; font-size:13px; font-weight:500; width:auto; flex:1; min-height:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;}
   nav button.on{color:var(--acc); font-weight:700;}
@@ -340,7 +345,7 @@
 <script src="diet.js"></script>
 <script>
 var LS_KEY = "fitness_checkin_v1";
-var ASSET_VERSION = "2.4";
+var ASSET_VERSION = "2.5";
 var state = { profile:{}, logs:[], workouts:{}, reminder:{ enabled:false, time:"19:30" } };
 
 function load(){ try{ var s = localStorage.getItem(LS_KEY); if(s){ var o = JSON.parse(s); if(o && typeof o === "object") state = Object.assign(state, o); } }catch(e){} }
@@ -906,6 +911,17 @@ function go(tab){
   if(tab === "ai") renderChat();
   window.scrollTo(0, 0);
 }
+window.handleBack = function(){
+  try{
+    var gm = $("guideModal"), dm = $("dayModal"), mm = $("makeupModal");
+    if(gm && !gm.classList.contains("hidden")){ closeGuide(); return true; }
+    if(dm && !dm.classList.contains("hidden")){ closeDayView(); return true; }
+    if(mm && !mm.classList.contains("hidden")){ closeMakeup(); return true; }
+    var active = document.querySelector("main section:not(.hidden)");
+    if(active && active.id !== "tab-today"){ go("today"); return true; }
+  }catch(e){}
+  return false;
+};
 function chips(id, items, selected, onchange, multi){
   var el = $(id);
   if(!el) return;
@@ -1118,6 +1134,7 @@ function aiSystemPrompt(){
   try{
     var dw = $("dietBox");
     if(dw && window.DIET && p.goal && DIET[p.goal]) lines.push("饮食推荐（我给你的每日目标与餐食）已经在 App 的「饮食」页里，用户问吃的问题时按它来：每日热量按体重估、蛋白质按体重×1.4到1.8克、一日三餐和加餐见「饮食」页，份量用手量（一掌心蛋白、一拳头主食、两拳头蔬菜）。用户问具体一餐怎么吃时，用常见的中文食物（米饭、鸡蛋、鸡胸、豆腐、青菜、牛奶、香蕉、外卖/食堂）给可执行的替换，别硬推健身房餐。");
+    lines.push("用户基本吃外卖：推荐时优先给外卖常见的品类（黄焖鸡、鸡腿饭、麻辣烫、牛肉面、轻食沙拉、饺子、盖浇饭、便利店组合等），并写清下单备注：去皮/少酱/少油/饭减半/加青菜/加卤蛋，避开油炸、干锅、糖醋和含糖饮料。");
   }catch(e){}
   try{
     var day = weekPlan()[dowIdx(new Date())];
