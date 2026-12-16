@@ -41,6 +41,19 @@
   .chips{display:flex; flex-wrap:wrap; gap:8px;}
   .chip{padding:8px 14px; min-height:40px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); font-size:14px; font-weight:500; width:auto; cursor:pointer; line-height:1.4;}
   .chip.on{background:var(--acc); color:#fff; border-color:var(--acc);}
+  .check-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 6px;}
+  .check-head label{margin:0;}
+  .checklist{display:flex; flex-direction:column; gap:8px;}
+  .check-item{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:var(--r-md); padding:10px 12px; cursor:pointer; background:#fff; min-height:48px;}
+  .check-item.on{border-color:var(--acc); background:var(--acc-weak);}
+  .check-box{flex:none; width:22px; height:22px; border-radius:6px; border:1.5px solid #b9c4d2; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:800; color:#fff; background:#fff;}
+  .check-item.on .check-box{background:var(--acc); border-color:var(--acc);}
+  .check-body{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px;}
+  .check-name{font-size:15px; font-weight:600; color:var(--ink);}
+  .check-dose{font-size:12px; color:var(--mut);}
+  .check-item.on .check-dose{color:var(--acc);}
+  .head-right{display:flex; align-items:center; gap:8px;}
+  .refresh-btn{width:36px; min-height:36px; height:36px; padding:0; border-radius:50%; background:#eef2f7; color:var(--acc); font-size:18px; font-weight:700; line-height:1; flex:none; display:flex; align-items:center; justify-content:center;}
   .week-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
   .week-head h2{margin:0;}
   .week{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center;}
@@ -153,7 +166,10 @@
       <h1>我的健身打卡</h1>
       <div class="sub" id="headSub">在家训练 · 数据只存这台手机里</div>
     </div>
-    <div class="head-date" id="headDate"></div>
+    <div class="head-right">
+      <div class="head-date" id="headDate"></div>
+      <button type="button" class="refresh-btn" aria-label="刷新" title="刷新" onclick="refreshApp()">↻</button>
+    </div>
   </div>
 </header>
 <main>
@@ -184,12 +200,15 @@
         <div><label for="qWeight">体重 (kg)</label><input id="qWeight" type="number" inputmode="decimal" step="0.1" placeholder="如 70.5"></div>
         <div><label for="qSleep">睡眠 (小时)</label><input id="qSleep" type="number" inputmode="decimal" step="0.5" placeholder="如 7"></div>
       </div>
-      <label>今天练了什么部位</label>
-      <div class="chips" id="qCats"></div>
+      <div class="check-head">
+        <label id="qCheckLabel">今天练了哪些项目</label>
+        <button type="button" id="qAllBtn" class="small ghost" onclick="toggleAllToday()">全选</button>
+      </div>
+      <div class="checklist" id="qItems"></div>
       <label for="qNote">备注</label>
       <textarea id="qNote" placeholder="如：最后一组俯卧撑力竭，膝盖有点酸"></textarea>
       <button id="qBtn" onclick="quickCheckin()" style="margin-top:12px;">完成今日打卡</button>
-      <div class="muted small" style="margin-top:8px;">不填明细也能直接打卡；下面可以逐组记录。</div>
+      <div class="muted small" style="margin-top:8px;">点上面项目打勾，没做的可以不勾；下面还可以逐组记次数。</div>
     </div>
 
     <div class="card">
@@ -345,7 +364,7 @@
 <script src="diet.js"></script>
 <script>
 var LS_KEY = "fitness_checkin_v1";
-var ASSET_VERSION = "2.5";
+var ASSET_VERSION = "2.6";
 var state = { profile:{}, logs:[], workouts:{}, reminder:{ enabled:false, time:"19:30" } };
 
 function load(){ try{ var s = localStorage.getItem(LS_KEY); if(s){ var o = JSON.parse(s); if(o && typeof o === "object") state = Object.assign(state, o); } }catch(e){} }
@@ -503,7 +522,7 @@ var DAILY = {
   ]
 };
 
-var sel = { goal:"薄肌", days:3, equip:["无器械"], todayCats:[], makeupCats:[] };
+var sel = { goal:"薄肌", days:3, equip:["无器械"], todayDone:[], makeupDone:[], makeupItems:[] };
 
 /* ---------- 计划生成 ---------- */
 function currentProfile(){
@@ -745,19 +764,85 @@ function defaultMakeupDate(){
   }
   return todayStr(y);
 }
+function planItemsForDay(day){
+  var c = currentProfile();
+  var list = (!day.rest && day.items && day.items.length) ? day.items : (DAILY[c.goal] || []);
+  return list.map(function(ex){
+    var dose = (ex.sets != null) ? (ex.sets + " 组 × " + ex.reps) : ex.reps;
+    return { name: ex.name, dose: dose, note: ex.note || "" };
+  });
+}
+function checkItemHtml(it, selected, mode){
+  var on = selected.indexOf(it.name) >= 0;
+  return '<div class="check-item' + (on ? ' on' : '') + '" data-check="' + esc(it.name) + '" data-mode="' + mode + '">'
+    + '<span class="check-box">' + (on ? '✓' : '') + '</span>'
+    + '<span class="check-body"><span class="check-name ex-link" data-guide="' + esc(it.name) + '" data-dose="' + esc(it.dose) + '">' + esc(it.name) + ' ⓘ</span>'
+    + '<span class="check-dose">' + esc(it.dose) + '</span></span></div>';
+}
+function checklistHtml(items, selected, mode){
+  if(!items.length) return '<div class="muted small">这天没有安排训练项目</div>';
+  return items.map(function(it){ return checkItemHtml(it, selected, mode); }).join("");
+}
+function renderTodayCheck(){
+  var day = weekPlan()[dowIdx(new Date())];
+  var items = planItemsForDay(day);
+  var names = items.map(function(it){ return it.name; });
+  sel.todayDone = sel.todayDone.filter(function(n){ return names.indexOf(n) >= 0; });
+  var lbl = $("qCheckLabel");
+  if(lbl) lbl.textContent = day.rest ? "今天顺手做了哪些" : "今天练了哪些项目";
+  var box = $("qItems");
+  if(box) box.innerHTML = checklistHtml(items, sel.todayDone, "today");
+  var allBtn = $("qAllBtn");
+  if(allBtn){
+    var all = names.length && names.every(function(n){ return sel.todayDone.indexOf(n) >= 0; });
+    allBtn.textContent = all ? "取消全选" : "全选";
+  }
+}
+function toggleAllToday(){
+  var items = planItemsForDay(weekPlan()[dowIdx(new Date())]).map(function(it){ return it.name; });
+  var all = items.length && items.every(function(n){ return sel.todayDone.indexOf(n) >= 0; });
+  sel.todayDone = all ? [] : items.slice();
+  renderTodayCheck();
+}
+function renderMakeupCheck(){
+  var box = $("mItems");
+  if(!box) return;
+  box.innerHTML = checklistHtml(sel.makeupItems, sel.makeupDone, "makeup");
+  var allBtn = $("mAllBtn");
+  if(allBtn){
+    var all = sel.makeupItems.length && sel.makeupItems.every(function(it){ return sel.makeupDone.indexOf(it.name) >= 0; });
+    allBtn.textContent = all ? "取消全选" : "全选";
+  }
+}
+function toggleAllMakeup(){
+  var all = sel.makeupItems.length && sel.makeupItems.every(function(it){ return sel.makeupDone.indexOf(it.name) >= 0; });
+  sel.makeupDone = all ? [] : sel.makeupItems.map(function(it){ return it.name; });
+  renderMakeupCheck();
+}
+document.addEventListener("click", function(e){
+  var t = e.target;
+  if(t.closest && t.closest(".ex-link")) return;
+  var item = t.closest ? t.closest(".check-item") : null;
+  if(!item) return;
+  var name = item.getAttribute("data-check"), mode = item.getAttribute("data-mode");
+  var arr = (mode === "today") ? sel.todayDone : sel.makeupDone;
+  var i = arr.indexOf(name);
+  if(i >= 0) arr.splice(i, 1); else arr.push(name);
+  if(mode === "today") renderTodayCheck(); else renderMakeupCheck();
+});
 function openMakeup(ds){
   if(!ds) ds = defaultMakeupDate();
   var html = '<div class="sheet-head"><h2>补卡</h2><button type="button" class="sheet-close" onclick="closeMakeup()">关闭</button></div>';
   html += '<label for="mDate">补哪一天</label><input type="date" id="mDate" max="' + yesterdayStr() + '" value="' + ds + '" onchange="onMakeupDateChange(this.value)">';
   html += '<div class="muted small" id="mDayHint" style="margin-top:6px;"></div>';
   html += '<div class="row"><div><label for="mWeight">体重 (kg)</label><input id="mWeight" type="number" inputmode="decimal" step="0.1" placeholder="可不填"></div><div><label for="mSleep">睡眠 (小时)</label><input id="mSleep" type="number" inputmode="decimal" step="0.5" placeholder="可不填"></div></div>';
-  html += '<label>练了什么部位</label><div class="chips" id="mCats"></div>';
+  html += '<div class="check-head"><label>练了哪些项目（点一下打勾）</label><button type="button" id="mAllBtn" class="small ghost" onclick="toggleAllMakeup()">全选</button></div><div class="checklist" id="mItems"></div>';
   html += '<label for="mNote">备注</label><textarea id="mNote" placeholder="如：那天练了腿，感觉还行"></textarea>';
   html += '<button type="button" onclick="saveMakeup()" style="margin-top:14px;">保存补卡</button>';
   html += '<div class="muted small" style="margin-top:8px;">补卡会记到选的这一天，原来的记录会保留。今天请直接用「快速打卡」。</div>';
   $("makeupSheet").innerHTML = html;
   $("makeupModal").classList.remove("hidden");
-  onMakeupDateChange(ds, false);
+  onMakeupDateChange(ds);
 }
 function onMakeupDateChange(ds, keepCats){
   if(!ds){
@@ -767,12 +852,16 @@ function onMakeupDateChange(ds, keepCats){
   var d = new Date(ds + "T12:00:00");
   var day = weekPlan()[dowIdx(d)];
   var ex = findLog(ds);
-  var hint = day.rest ? "这天是休息日" : "当天计划：" + day.title;
+  var hint = day.rest ? "这天是休息日（下面是每天顺手做的）" : "当天计划：" + day.title;
   if(ex) hint += "（这天已有记录，保存会更新）";
   var hintEl = $("mDayHint"); if(hintEl) hintEl.textContent = hint;
-  if(keepCats) return;
-  sel.makeupCats = (ex && ex.cats && ex.cats.length) ? ex.cats.slice() : (day.parts ? day.parts.slice() : []);
-  chips("mCats", CATS, sel.makeupCats, function(v){ sel.makeupCats = v; }, true);
+  sel.makeupItems = planItemsForDay(day);
+  var names = sel.makeupItems.map(function(it){ return it.name; });
+  if(ex && Array.isArray(ex.doneItems)) sel.makeupDone = ex.doneItems.slice();
+  else if(ex && ex.trained) sel.makeupDone = names.slice();
+  else sel.makeupDone = [];
+  sel.makeupDone = sel.makeupDone.filter(function(n){ return names.indexOf(n) >= 0; });
+  renderMakeupCheck();
   if($("mWeight")) $("mWeight").value = ex && ex.weight ? ex.weight : "";
   if($("mSleep")) $("mSleep").value = ex && ex.sleep ? ex.sleep : "";
   if($("mNote")) $("mNote").value = ex && ex.note ? ex.note : "";
@@ -782,13 +871,15 @@ function saveMakeup(){
   var ds = $("mDate").value;
   if(!ds){ toast("先选要补哪一天"); return; }
   if(ds >= todayStr()){ toast("今天请用「快速打卡」"); return; }
+  if(!sel.makeupDone.length){ toast("先给那天练了的项目打勾"); return; }
   var d = new Date(ds + "T12:00:00");
   var day = weekPlan()[dowIdx(d)];
   var log = findLog(ds) || { date: ds };
   log.trained = true;
   var w = $("mWeight").value.trim(); if(w !== "") log.weight = w;
   var s = $("mSleep").value.trim(); if(s !== "") log.sleep = s;
-  log.cats = sel.makeupCats.length ? sel.makeupCats.slice() : day.parts.slice();
+  log.doneItems = sel.makeupDone.slice();
+  log.cats = day.parts ? day.parts.slice() : [];
   log.note = $("mNote").value.trim();
   if(!day.rest) log.planTitle = day.title;
   log.makeup = true;
@@ -815,7 +906,9 @@ function openDayView(ds){
     day.items.forEach(function(ex){
       var rec = null;
       if(w) w.forEach(function(x){ if(x.name === ex.name) rec = x; });
-      html += '<div class="day-ex"><div><div class="ex-link" data-guide="' + esc(ex.name) + '" data-dose="' + ex.sets + ' 组 × ' + esc(ex.reps) + '">' + esc(ex.name) + ' ⓘ</div>'
+      var doneEx = !!(log && Array.isArray(log.doneItems) && log.doneItems.indexOf(ex.name) >= 0);
+      html += '<div class="day-ex"><div><div><span class="ex-link" data-guide="' + esc(ex.name) + '" data-dose="' + ex.sets + ' 组 × ' + esc(ex.reps) + '">' + esc(ex.name) + ' ⓘ</span>'
+        + (doneEx ? ' <span class="tag ok">已练</span>' : '') + '</div>'
         + (ex.note ? '<div class="muted small">' + esc(ex.note) + '</div>' : '')
         + (rec ? '<div class="small" style="margin-top:2px;">实际：' + esc(workoutSetsText(rec)) + '</div>' : '')
         + '</div><span class="ex-dose">' + ex.sets + ' 组 × ' + esc(ex.reps) + '</span></div>';
@@ -827,7 +920,8 @@ function openDayView(ds){
     var bits = [];
     if(log.weight) bits.push("体重 " + log.weight + "kg");
     if(log.sleep) bits.push("睡眠 " + log.sleep + "h");
-    if(log.cats && log.cats.length) bits.push(log.cats.join("、"));
+    if(log.doneItems && log.doneItems.length) bits.push("完成：" + log.doneItems.join("、"));
+    else if(log.cats && log.cats.length) bits.push(log.cats.join("、"));
     html += '<div style="margin-top:6px;"><span class="tag ' + (log.trained ? 'ok' : '') + '">' + (log.trained ? '已训练' : '未训练') + '</span>'
       + (log.makeup ? ' <span class="tag acc">补卡</span>' : '')
       + (bits.length ? ' <span class="muted small">' + esc(bits.join(" · ")) + '</span>' : '') + '</div>';
@@ -862,7 +956,8 @@ function renderLogList(){
       if(l.planTitle) bits.push(l.planTitle);
       if(l.weight) bits.push("体重 " + l.weight + "kg");
       if(l.sleep) bits.push("睡眠 " + l.sleep + "h");
-      if(l.cats && l.cats.length) bits.push(l.cats.join("、"));
+      if(l.doneItems && l.doneItems.length) bits.push("完成：" + l.doneItems.join("、"));
+      else if(l.cats && l.cats.length) bits.push(l.cats.join("、"));
       if(sets) bits.push("共 " + sets + " 组");
       return '<div class="log-item"><div class="log-head"><strong>' + l.date + '</strong><span class="tag ' + (l.trained ? 'ok' : '') + '">' + (l.trained ? '已训练' : '未训练') + '</span></div>'
         + (l.makeup ? '<div><span class="tag acc">补卡</span></div>' : '')
@@ -904,13 +999,37 @@ function go(tab){
     $("tab-" + t).classList.toggle("hidden", t !== tab);
     $("nav-" + t).classList.toggle("on", t === tab);
   });
-  if(tab === "today"){ renderWeek(); renderTodaySession(); renderTodayWorkout(); }
+  if(tab === "today"){ renderWeek(); renderTodaySession(); renderTodayWorkout(); renderTodayCheck(); }
   if(tab === "log") renderLogList();
   if(tab === "plan"){ renderPlanBox(); fillReminderForm(); }
   if(tab === "diet") renderDiet();
   if(tab === "ai") renderChat();
   window.scrollTo(0, 0);
 }
+function refreshApp(){
+  try{ save(); }catch(e){}
+  location.reload();
+}
+var _pullY = null;
+document.addEventListener("touchstart", function(e){
+  try{
+    if(window.scrollY <= 0 && e.touches.length === 1 && !document.querySelector(".modal:not(.hidden)")) _pullY = e.touches[0].clientY;
+    else _pullY = null;
+  }catch(err){ _pullY = null; }
+}, { passive:true });
+document.addEventListener("touchmove", function(e){
+  if(_pullY == null) return;
+  var dy = e.touches[0].clientY - _pullY;
+  if(dy > 90 && window.scrollY <= 0){
+    _pullY = null;
+    if(!window.__pullBusy){
+      window.__pullBusy = true;
+      toast("正在刷新…");
+      setTimeout(function(){ location.reload(); }, 250);
+    }
+  }
+}, { passive:true });
+document.addEventListener("touchend", function(){ _pullY = null; }, { passive:true });
 window.handleBack = function(){
   try{
     var gm = $("guideModal"), dm = $("dayModal"), mm = $("makeupModal");
@@ -958,9 +1077,13 @@ function initChips(){
     }
     if(v.length === 0) v.push("无器械");
   }, true);
-  var todayParts = weekPlan()[dowIdx(new Date())].parts;
-  if(!sel.todayCats.length && todayParts.length) sel.todayCats = todayParts.slice();
-  chips("qCats", CATS, sel.todayCats, function(v){ sel.todayCats = v; }, true);
+  var todayItems = planItemsForDay(weekPlan()[dowIdx(new Date())]);
+  var names = todayItems.map(function(it){ return it.name; });
+  var log = findLog(todayStr());
+  if(log && Array.isArray(log.doneItems)) sel.todayDone = log.doneItems.slice();
+  else if(log && log.trained) sel.todayDone = names.slice();
+  else sel.todayDone = [];
+  sel.todayDone = sel.todayDone.filter(function(n){ return names.indexOf(n) >= 0; });
 }
 function saveProfile(){
   var equip = sel.equip.slice();
@@ -986,20 +1109,22 @@ function saveProfile(){
 function quickCheckin(){
   var ds = todayStr();
   var day = weekPlan()[dowIdx(new Date())];
+  if(!sel.todayDone.length){ toast("先给今天练了的项目打勾"); return; }
   var log = findLog(ds) || { date: ds };
   log.trained = true;
   var wv = $("qWeight").value.trim();
   if(wv !== "") log.weight = wv;
   var sv = $("qSleep").value.trim();
   if(sv !== "") log.sleep = sv;
-  log.cats = sel.todayCats.length ? sel.todayCats.slice() : day.parts.slice();
+  log.doneItems = sel.todayDone.slice();
+  log.cats = day.parts ? day.parts.slice() : [];
   log.note = $("qNote").value.trim();
   if(!day.rest) log.planTitle = day.title;
   var i = state.logs.findIndex(function(l){ return l.date === ds; });
   if(i >= 0) state.logs[i] = log; else state.logs.push(log);
   save();
   $("qNote").value = "";
-  renderWeek(); renderLogList();
+  renderWeek(); renderLogList(); renderTodayCheck();
   toast("今日打卡完成");
 }
 function saveTodayWorkout(){
@@ -1020,10 +1145,22 @@ function saveTodayWorkout(){
   var log = findLog(ds) || { date: ds };
   log.trained = true;
   if(!log.planTitle) log.planTitle = day.title;
+  if(!log.cats) log.cats = day.parts ? day.parts.slice() : [];
+  var doneNow = [];
+  state.workouts[ds].forEach(function(ex){
+    if((ex.sets || []).some(function(s){ return s.reps !== "" || s.weight !== ""; })) doneNow.push(ex.name);
+  });
+  if(doneNow.length){
+    var valid = planItemsForDay(day).map(function(it){ return it.name; });
+    var merged = sel.todayDone.slice();
+    doneNow.forEach(function(n){ if(valid.indexOf(n) >= 0 && merged.indexOf(n) < 0) merged.push(n); });
+    sel.todayDone = merged;
+    log.doneItems = merged.slice();
+  }
   var i = state.logs.findIndex(function(l){ return l.date === ds; });
   if(i >= 0) state.logs[i] = log; else state.logs.push(log);
   save();
-  renderWeek(); renderLogList();
+  renderWeek(); renderLogList(); renderTodayCheck();
   toast("训练明细已保存");
 }
 function delLog(ds){
@@ -1036,8 +1173,9 @@ function delLog(ds){
 function clearAll(){
   if(!confirm("确定清空所有记录和档案？此操作不可恢复。")) return;
   state = { profile:{}, logs:[], workouts:{}, reminder:{ enabled:false, time:"19:30" } };
-  sel.todayCats = [];
-  sel.makeupCats = [];
+  sel.todayDone = [];
+  sel.makeupDone = [];
+  sel.makeupItems = [];
   save(); fillProfileForm(); initChips(); renderAll(); fillReminderForm();
   renderLogList(); toast("已清空");
 }
@@ -1276,7 +1414,7 @@ function applyUpdate(){
 
 /* ---------- 启动 ---------- */
 function renderAll(){
-  renderHead(); renderWeek(); renderTodaySession(); renderTodayWorkout(); renderPlanBox(); renderDaily(); renderSuggest(); renderDiet();
+  renderHead(); renderWeek(); renderTodaySession(); renderTodayWorkout(); renderTodayCheck(); renderPlanBox(); renderDaily(); renderSuggest(); renderDiet();
 }
 function initAll(){
   load();
