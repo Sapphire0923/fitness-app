@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>我的健身打卡</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#18202e; --mut:#5f6b7a; --line:#e3e8ef;
+    --acc:#1d6fe0; --acc-weak:#e9f1fd; --ok:#15803d; --ok-weak:#e7f6ec; --bad:#b91c1c;
+    --r-lg:16px; --r-md:12px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{font-family:-apple-system,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;}
+  header{position:sticky; top:0; z-index:20; background:#fff; border-bottom:1px solid var(--line); padding:calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;}
+  .head-row{display:flex; align-items:center; justify-content:space-between; gap:12px; max-width:560px; margin:0 auto;}
+  h1{font-size:20px; line-height:1.25; margin:0; letter-spacing:.02em;}
+  .sub{color:var(--mut); font-size:13px; margin-top:2px;}
+  .head-date{text-align:right; color:var(--mut); font-size:13px; line-height:1.3; white-space:nowrap;}
+  .head-date strong{display:block; color:var(--ink); font-size:16px;}
+  main{max-width:560px; margin:0 auto; padding:16px 16px calc(96px + env(safe-area-inset-bottom, 0px));}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg); padding:16px; margin:0 0 16px;}
+  h2{font-size:16px; line-height:1.35; margin:0 0 12px; font-weight:700;}
+  .muted{color:var(--mut); font-size:13px;}
+  .small{font-size:13px;}
+  label{display:block; font-size:13px; color:var(--mut); margin:12px 0 6px;}
+  input,select,textarea{width:100%; border:1px solid var(--line); border-radius:10px; padding:11px 12px; font-size:15px; line-height:1.4; background:#fff; color:var(--ink); font-family:inherit; outline:none;}
+  input:focus,select:focus,textarea:focus{border-color:var(--acc); box-shadow:0 0 0 3px rgba(29,111,224,.12);}
+  textarea{min-height:72px; resize:vertical;}
+  input[type="checkbox"]{width:20px; height:20px; accent-color:var(--acc); padding:0;}
+  .row{display:flex; gap:12px;} .row>*{flex:1; min-width:0;}
+  button{border:0; border-radius:12px; min-height:44px; padding:11px 16px; font-size:15px; font-weight:600; cursor:pointer; background:var(--acc); color:#fff; width:100%; font-family:inherit;}
+  button:active{opacity:.85;}
+  button.ghost{background:#fff; color:var(--acc); border:1px solid var(--line);}
+  button.danger{background:#fff; color:var(--bad); border:1px solid #f5c2c2;}
+  button.small{width:auto; min-height:36px; padding:7px 12px; font-size:13px; border-radius:10px;}
+  button:disabled{opacity:.55;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{padding:8px 14px; min-height:40px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); font-size:14px; font-weight:500; width:auto; cursor:pointer; line-height:1.4;}
+  .chip.on{background:var(--acc); color:#fff; border-color:var(--acc);}
+  .week-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .week-head h2{margin:0;}
+  .week{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center;}
+  .day{display:flex; flex-direction:column; align-items:center; gap:6px; padding:4px 0 2px;}
+  .day .dow{font-size:13px; color:var(--mut);}
+  .day .num{width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; background:#f1f4f9; color:var(--ink); border:2px solid transparent;}
+  .day .mark{font-size:13px; color:var(--mut); height:18px; line-height:18px;}
+  .day.planned .mark{color:var(--acc); font-size:10px;}
+  .day.rest .num{color:var(--mut); background:transparent; border:1px dashed var(--line);}
+  .day.done .num{background:var(--ok); color:#fff; border-color:var(--ok);}
+  .day.done .mark{color:var(--ok);}
+  .day.today .num{border-color:var(--acc);}
+  .day.today.done .num{border-color:var(--ok);}
+  .prog{height:8px; background:#edf1f6; border-radius:99px; overflow:hidden; margin-top:12px;}
+  .prog i{display:block; height:100%; background:var(--ok); width:0; border-radius:99px;}
+  .eyebrow{font-size:13px; color:var(--acc); font-weight:600; letter-spacing:.02em;}
+  .session-title{font-size:18px; line-height:1.3; margin:4px 0 6px; font-weight:700;}
+  .session-meta{color:var(--mut); font-size:13px; margin-bottom:12px;}
+  .exercise-list{list-style:none; margin:0; padding:0;}
+  .exercise-list li{padding:10px 0; border-top:1px solid var(--line);}
+  .exercise-list li:first-child{border-top:0; padding-top:4px;}
+  .ex-line{display:flex; align-items:baseline; justify-content:space-between; gap:12px;}
+  .ex-name{font-size:15px; font-weight:600;}
+  .ex-dose{font-size:13px; color:var(--acc); font-weight:600; white-space:nowrap;}
+  .rest-box{background:var(--acc-weak); border-radius:var(--r-md); padding:12px 14px;}
+  .rest-box strong{display:block; margin-bottom:4px;}
+  .ex-card{border:1px solid var(--line); border-radius:var(--r-md); padding:12px; margin-bottom:12px;}
+  .ex-card:last-of-type{margin-bottom:16px;}
+  .ex-head{display:flex; justify-content:space-between; align-items:baseline; gap:12px;}
+  .ex-card h3{margin:0; font-size:15px; font-weight:600;}
+  .set-row{display:flex; gap:8px; align-items:center; margin-top:8px;}
+  .set-row .lab{width:48px; font-size:13px; color:var(--mut); flex:none;}
+  .set-row input{flex:1; text-align:center; padding:8px 8px; min-width:0;}
+  .tag{display:inline-block; font-size:13px; padding:2px 8px; border-radius:999px; background:#eef2f7; color:var(--mut); font-weight:600; white-space:nowrap;}
+  .tag.acc{background:var(--acc-weak); color:var(--acc);}
+  .tag.ok{background:var(--ok-weak); color:var(--ok);}
+  .goal-row{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px dashed var(--line); font-size:14px;}
+  .goal-row:last-child{border-bottom:0;}
+  .plan-day{border:1px solid var(--line); border-radius:var(--r-md); padding:12px 14px; margin-bottom:12px;}
+  .plan-day:last-child{margin-bottom:0;}
+  .plan-day.today{border-color:var(--acc); background:#f7faff;}
+  .plan-day.rest{background:#fafbfd;}
+  .plan-day-head{display:flex; align-items:baseline; gap:8px; margin-bottom:6px;}
+  .plan-dow{font-size:13px; color:var(--mut); width:32px; flex:none;}
+  .plan-title{font-size:15px; font-weight:600; flex:1;}
+  .plan-ex{display:flex; justify-content:space-between; gap:12px; font-size:14px; padding:6px 0 0 40px;}
+  .plan-ex-dose{color:var(--mut); white-space:nowrap; font-size:13px;}
+  .switch-row{display:flex; align-items:center; gap:10px; margin:0; font-size:15px; color:var(--ink);}
+  .log-item{padding:12px 0; border-top:1px solid var(--line);} .log-item:first-child{border-top:0; padding-top:0;}
+  .log-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;}
+  .log-note{margin-top:4px; font-size:14px;}
+  .week .day{cursor:pointer;}
+  .day-ex{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:10px 0;}
+  .day-ex + .day-ex{border-top:1px solid var(--line);}
+  .ex-link{cursor:pointer; text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; text-decoration-color:#9db4d0;}
+  .modal{position:fixed; inset:0; background:rgba(13,20,30,.55); z-index:60; display:flex; align-items:flex-end;}
+  .modal.hidden{display:none !important;}
+  .sheet{background:#fff; width:100%; max-height:88vh; overflow-y:auto; border-radius:20px 20px 0 0; padding:16px 18px 28px; max-width:560px; margin:0 auto; -webkit-overflow-scrolling:touch;}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;}
+  .sheet-head h2{margin:0; font-size:18px;}
+  .sheet-close{width:auto; min-height:34px; padding:6px 14px; border-radius:999px; background:#eef2f7; color:var(--ink); font-size:13px; font-weight:600;}
+  .anim-wrap{background:#f4f6f9; border-radius:14px; padding:10px 8px 4px; margin-bottom:12px;}
+  .exanim{width:100%; max-width:300px; display:block; margin:0 auto;}
+  .anim-pair{position:relative; width:100%; max-width:320px; margin:0 auto; aspect-ratio:520/347; overflow:hidden; border-radius:10px; background:#e9edf2;}
+  .anim-pair img{position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; margin:0;}
+  .anim-pair .anim-a{animation:guideSwapA 2.6s linear infinite;}
+  .anim-pair .anim-b{opacity:0; animation:guideSwapB 2.6s linear infinite;}
+  @keyframes guideSwapA{0%,45%{opacity:1}55%,100%{opacity:0}}
+  @keyframes guideSwapB{0%,45%{opacity:0}55%,100%{opacity:1}}
+  .anim-cap{text-align:center; color:var(--mut); font-size:12px; margin-top:2px;}
+  .guide-h{font-size:14px; margin:0 0 6px; color:var(--mut); font-weight:600;}
+  .guide-dose{display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;}
+  .steps{margin:0 0 14px; padding-left:20px; font-size:14px; line-height:1.65;}
+  .steps li{margin-bottom:4px;}
+  .mistakes{font-size:14px; line-height:1.65; margin:0 0 14px; padding-left:0; list-style:none;}
+  .mistakes li{padding-left:22px; position:relative; margin-bottom:3px;}
+  .mistakes li:before{content:"✗"; color:var(--bad); position:absolute; left:2px; font-weight:700;}
+  .easier{background:var(--acc-weak); border-radius:12px; padding:10px 12px; font-size:14px; line-height:1.6; margin-bottom:8px;}
+  .chat-list{display:flex; flex-direction:column; gap:8px; min-height:70px; max-height:44vh; overflow-y:auto; padding:2px 2px 6px;}
+  .msg{max-width:88%; padding:10px 12px; border-radius:12px; font-size:14px; line-height:1.6; white-space:pre-wrap; word-break:break-word;}
+  .msg.user{align-self:flex-end; background:var(--acc); color:#fff; border-bottom-right-radius:4px;}
+  .msg.ai{align-self:flex-start; background:#f1f5fb; color:var(--ink); border-bottom-left-radius:4px;}
+  .msg.err{align-self:flex-start; background:#fef2f2; color:var(--bad); border:1px solid #fecaca; border-bottom-left-radius:4px;}
+  .diet-targets{display:flex; flex-direction:column;}
+  .meal{padding:12px 0; border-top:1px solid var(--line);}
+  .meal:first-child{border-top:0; padding-top:0;}
+  .meal-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:4px;}
+  .meal-t{font-size:15px; font-weight:700; color:var(--acc);}
+  .meal-m{font-size:14px; line-height:1.6;}
+  .diet-tips{margin:0; padding-left:20px; font-size:14px; line-height:1.7;}
+  nav{position:fixed; left:0; right:0; bottom:0; z-index:30; background:#fff; border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom, 0px);}
+  nav button{background:none; color:var(--mut); border-radius:0; padding:8px 0 10px; font-size:13px; font-weight:500; width:auto; flex:1; min-height:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;}
+  nav button.on{color:var(--acc); font-weight:700;}
+  nav svg{width:22px; height:22px; display:block;}
+  .toast{position:fixed; top:14px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; z-index:99; opacity:0; pointer-events:none; transition:opacity .2s; max-width:88vw; text-align:center;}
+  .toast.show{opacity:1;}
+  .hidden{display:none !important;}
+  @media (prefers-reduced-motion: reduce){ .toast{transition:none;} .anim-pair img{animation:none;} .anim-pair .anim-b{opacity:0;} }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <div>
+      <h1>我的健身打卡</h1>
+      <div class="sub" id="headSub">在家训练 · 数据只存这台手机里</div>
+    </div>
+    <div class="head-date" id="headDate"></div>
+  </div>
+</header>
+<main>
+
+  <!-- 今日 -->
+  <section id="tab-today">
+    <div class="card hidden" id="updateBar"></div>
+    <div class="card">
+      <div class="week-head">
+        <h2>本周</h2>
+        <span class="muted" id="weekProgText"></span>
+      </div>
+      <div class="week" id="weekView"></div>
+      <div class="prog"><i id="weekProgBar"></i></div>
+      <div class="muted small" style="margin-top:6px;">点上面的日期，可以看那天的训练安排和打卡记录</div>
+    </div>
+
+    <div class="card" id="todaySession"></div>
+
+    <div class="card">
+      <h2>快速打卡</h2>
+      <div class="row">
+        <div><label for="qWeight">体重 (kg)</label><input id="qWeight" type="number" inputmode="decimal" step="0.1" placeholder="如 70.5"></div>
+        <div><label for="qSleep">睡眠 (小时)</label><input id="qSleep" type="number" inputmode="decimal" step="0.5" placeholder="如 7"></div>
+      </div>
+      <label>今天练了什么部位</label>
+      <div class="chips" id="qCats"></div>
+      <label for="qNote">备注</label>
+      <textarea id="qNote" placeholder="如：最后一组俯卧撑力竭，膝盖有点酸"></textarea>
+      <button id="qBtn" onclick="quickCheckin()" style="margin-top:12px;">完成今日打卡</button>
+      <div class="muted small" style="margin-top:8px;">不填明细也能直接打卡；下面可以逐组记录。</div>
+    </div>
+
+    <div class="card">
+      <h2>逐组记录</h2>
+      <div id="todayWorkout"></div>
+    </div>
+  </section>
+
+  <!-- 计划 -->
+  <section id="tab-plan" class="hidden">
+    <div class="card">
+      <h2>我的档案</h2>
+      <div class="row">
+        <div><label for="pSex">性别</label><select id="pSex"><option value="男">男</option><option value="女">女</option></select></div>
+        <div><label for="pAge">年龄</label><input id="pAge" type="number" inputmode="numeric" placeholder="25"></div>
+      </div>
+      <div class="row">
+        <div><label for="pHeight">身高 (cm)</label><input id="pHeight" type="number" inputmode="numeric" placeholder="175"></div>
+        <div><label for="pWeight0">体重 (kg)</label><input id="pWeight0" type="number" inputmode="decimal" step="0.1" placeholder="70"></div>
+      </div>
+      <label>目标</label>
+      <div class="chips" id="pGoal"></div>
+      <label>每周训练天数</label>
+      <div class="chips" id="pDays"></div>
+      <label>器械条件</label>
+      <div class="chips" id="pEquip"></div>
+      <label for="pInjury">伤病或限制部位</label>
+      <input id="pInjury" placeholder="如 腰不好、膝盖疼，没有就留空">
+      <button onclick="saveProfile()" style="margin-top:14px;">保存档案并生成每周计划</button>
+    </div>
+
+    <div class="card hidden" id="suggestCard">
+      <h2>智能建议</h2>
+      <div id="suggestBox" style="font-size:14px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="week-head">
+        <h2>每周计划</h2>
+        <span class="muted" id="planMeta"></span>
+      </div>
+      <div id="planBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>每日提醒</h2>
+      <label class="switch-row" for="remEnabled">
+        <input type="checkbox" id="remEnabled">
+        <span>按当天计划每天提醒我</span>
+      </label>
+      <div class="row">
+        <div><label for="remTime">提醒时间</label><input type="time" id="remTime"></div>
+      </div>
+      <button class="ghost" onclick="saveReminder()" style="margin-top:12px;">保存提醒</button>
+      <div class="muted small" style="margin-top:8px;">提醒内容会按当天是周几显示对应的训练安排；第一次开启时请允许 App 通知权限。如果系统拦截通知，可以去系统设置里打开本 App 的通知。</div>
+    </div>
+  </section>
+
+  <!-- 记录 -->
+  <section id="tab-log" class="hidden">
+    <div class="card">
+      <h2>本周小结</h2>
+      <div id="weekSummary"></div>
+    </div>
+    <div class="card">
+      <h2>打卡记录</h2>
+      <div id="logList"></div>
+    </div>
+    <div class="card">
+      <h2>体重变化</h2>
+      <div id="weightList"></div>
+    </div>
+    <div class="card">
+      <h2>数据管理</h2>
+      <button class="ghost" onclick="checkUpdate(false)">检查更新</button>
+      <button class="ghost" onclick="exportData()">导出全部数据 (JSON)</button>
+      <button class="danger" onclick="clearAll()" style="margin-top:8px;">清空所有记录</button>
+    </div>
+  </section>
+
+  <!-- AI 答疑 -->
+  <section id="tab-ai" class="hidden">
+    <div class="card">
+      <h2>问 AI 教练</h2>
+      <div class="muted">练的时候有问题直接问，回答会带上你档案里的目标、器械和最近打卡。走 DeepSeek 官方接口，填上你自己的 API Key 就能用，手机联网即可，不依赖电脑。</div>
+    </div>
+    <div class="card">
+      <div class="chat-list" id="chatList"></div>
+      <label for="aiInput">问题</label>
+      <textarea id="aiInput" placeholder="如：今天练腿后膝盖有点酸，明天还能练吗？"></textarea>
+      <button id="aiSendBtn" onclick="aiSend()" style="margin-top:10px;">发送</button>
+      <button class="ghost" onclick="aiClear()" style="margin-top:8px;">清空对话</button>
+    </div>
+    <div class="card">
+      <h2>AI 设置</h2>
+      <div class="muted" style="margin-bottom:6px;">已切回 DeepSeek 官方接口：去 platform.deepseek.com 创建一个 API Key（需要充值几块钱），粘贴到下面「API Key」里保存即可，以后手机联网就能问，不再依赖电脑中转。</div>
+      <label for="aiBase">API 地址</label><input id="aiBase" placeholder="https://api.deepseek.com/v1">
+      <label for="aiModel">模型</label><input id="aiModel" placeholder="deepseek-chat">
+      <label for="aiKey">API Key</label><input id="aiKey" type="password" placeholder="sk-...（DeepSeek 官方 API Key）">
+      <button class="ghost" onclick="aiSaveCfg()" style="margin-top:10px;">保存设置</button>
+      <div class="muted" id="aiCfgHint" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- 饮食 -->
+  <section id="tab-diet" class="hidden">
+    <div id="dietBox"></div>
+  </section>
+
+</main>
+
+<nav>
+  <button type="button" id="nav-today" class="on" onclick="go('today')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+    <span>今日</span>
+  </button>
+  <button type="button" id="nav-plan" onclick="go('plan')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+    <span>计划</span>
+  </button>
+  <button type="button" id="nav-log" onclick="go('log')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8 16v-5M12 16V7M16 16v-8"/></svg>
+    <span>记录</span>
+  </button>
+  <button type="button" id="nav-diet" onclick="go('diet')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v7a3 3 0 0 0 6 0V3"/><path d="M8 10v11"/><path d="M19 3v8"/><path d="M16 3v8a3 3 0 0 0 6 0"/><path d="M19 11v10"/></svg>
+    <span>饮食</span>
+  </button>
+  <button type="button" id="nav-ai" onclick="go('ai')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>
+    <span>问AI</span>
+  </button>
+</nav>
+<div class="modal hidden" id="guideModal" onclick="if(event.target===this) closeGuide()">
+  <div class="sheet" id="guideSheet"></div>
+</div>
+<div class="modal hidden" id="dayModal" onclick="if(event.target===this) closeDayView()">
+  <div class="sheet" id="daySheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="guide-data.js"></script>
+<script src="guide-img.js"></script>
+<script src="guide.js"></script>
+<script src="diet.js"></script>
+<script>
+var LS_KEY = "fitness_checkin_v1";
+var ASSET_VERSION = "2.2";
+var state = { profile:{}, logs:[], workouts:{}, reminder:{ enabled:false, time:"19:30" } };
+
+function load(){ try{ var s = localStorage.getItem(LS_KEY); if(s){ var o = JSON.parse(s); if(o && typeof o === "object") state = Object.assign(state, o); } }catch(e){} }
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+function todayStr(d){ d = d || new Date(); function p(n){ return (n<10?"0":"")+n; } return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+function toast(msg){ var t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(function(){ t.classList.remove("show"); },2200); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function $(id){ return document.getElementById(id); }
+function dowIdx(d){ return ((d || new Date()).getDay() + 6) % 7; }
+
+/* ---------- 基础选项与每周训练模板 ---------- */
+var GOALS = ["减脂","增肌","塑形","增强体能"];
+var EQUIP = ["无器械","哑铃","弹力带","瑜伽垫","单杠/引体向上杆"];
+var CATS = ["胸","背","腿","臀","肩臂","核心","全身","拉伸"];
+var DAYS = ["一","二","三","四","五","六","日"];
+var WEEK_LAYOUT = { 2:[0,3], 3:[0,2,4], 4:[0,1,3,4], 5:[0,1,2,4,5] };
+
+var SESSIONS = {
+  "增肌": [
+    {
+      title:"全身 A（推 + 腿）", parts:["胸","腿","臀","核心"], minutes:30,
+      items:[
+        { name:"标准俯卧撑", sets:4, reps:"8–12 次", note:"下放到胸口，推起时呼气；做不了就跪姿", alt:{ "哑铃":"哑铃地板卧推", "弹力带":"弹力带俯卧撑（弹力带绕背）" } },
+        { name:"徒手深蹲", sets:4, reps:"12–15 次", note:"脚与肩同宽，膝盖朝脚尖方向，慢下慢起", alt:{ "哑铃":"哑铃高脚杯深蹲", "弹力带":"弹力带深蹲（脚踩带子）" } },
+        { name:"臀桥", sets:3, reps:"15 次", note:"顶峰夹紧臀部，停 1 秒", alt:{ "哑铃":"负重臀桥（哑铃放髋部）" } },
+        { name:"平板支撑", sets:3, reps:"40 秒", note:"头、背、臀一条直线，别塌腰", alt:{} },
+        { name:"俯身超人式", sets:3, reps:"12 次", note:"趴着同时抬起手脚，感受后背发力", alt:{} }
+      ]
+    },
+    {
+      title:"全身 B（腿臀 + 核心）", parts:["腿","臀","核心"], minutes:30,
+      items:[
+        { name:"保加利亚分腿蹲", sets:3, reps:"每侧 10 次", note:"后脚搭沙发或椅子，重心在前腿", alt:{ "哑铃":"哑铃分腿蹲", "弹力带":"弹力带分腿蹲" } },
+        { name:"椅子臂屈伸", sets:3, reps:"10–15 次", note:"背靠椅子，屈肘向后，肩膀下沉", alt:{ "哑铃":"哑铃过顶臂屈伸", "弹力带":"弹力带下压" } },
+        { name:"单腿臀桥", sets:3, reps:"每侧 12 次", note:"一条腿伸直，髋部顶到最高", alt:{ "哑铃":"单腿负重臀桥（轻哑铃）" } },
+        { name:"死虫式", sets:3, reps:"每侧 10 次", note:"腰贴地，对侧手脚慢慢伸出", alt:{} },
+        { name:"侧平板支撑", sets:3, reps:"每侧 30 秒", note:"身体一条直线，别塌腰", alt:{} }
+      ]
+    },
+    {
+      title:"全身 C（拉 + 肩）", parts:["背","肩臂","核心"], minutes:30,
+      items:[
+        { name:"桌下反向划船", sets:4, reps:"8–12 次", note:"找结实的桌子，身体绷直拉向桌沿", alt:{ "单杠/引体向上杆":"反手引体向上（做不了就做 20 秒悬垂）", "哑铃":"单臂哑铃划船", "弹力带":"弹力带划船" } },
+        { name:"派克俯卧撑", sets:3, reps:"8–10 次", note:"臀部抬高成倒 V，头顶朝地面下压", alt:{ "哑铃":"哑铃肩上推举", "弹力带":"弹力带推举" } },
+        { name:"登山跑", sets:3, reps:"30 秒", note:"手撑地交替提膝，核心收紧", alt:{} },
+        { name:"靠墙静蹲", sets:3, reps:"40 秒", note:"大腿平行地面，膝盖对准脚尖", alt:{} },
+        { name:"原地慢跑", sets:1, reps:"5 分钟", note:"放松收尾，心跳降下来", alt:{} }
+      ]
+    }
+  ],
+  "塑形": [
+    {
+      title:"臀腿线条", parts:["臀","腿","核心"], minutes:30,
+      items:[
+        { name:"相扑深蹲", sets:3, reps:"15 次", note:"双脚比肩宽，脚尖外八，臀部往后坐", alt:{ "哑铃":"哑铃相扑深蹲", "弹力带":"弹力带相扑深蹲" } },
+        { name:"臀桥", sets:4, reps:"15 次", note:"顶峰停顿 2 秒", alt:{ "哑铃":"负重臀桥（哑铃放髋部）" } },
+        { name:"侧卧抬腿", sets:3, reps:"每侧 15 次", note:"腿伸直，慢慢抬落", alt:{ "弹力带":"弹力带侧卧抬腿" } },
+        { name:"保加利亚分腿蹲", sets:3, reps:"每侧 10 次", note:"后脚搭椅子，上身微前倾", alt:{ "哑铃":"哑铃分腿蹲", "弹力带":"弹力带分腿蹲" } },
+        { name:"平板支撑", sets:3, reps:"40 秒", note:"腰别塌", alt:{} }
+      ]
+    },
+    {
+      title:"上肢线条", parts:["胸","背","肩臂"], minutes:30,
+      items:[
+        { name:"跪姿俯卧撑", sets:3, reps:"12 次", note:"膝盖着地，身体一条直线", alt:{ "哑铃":"哑铃地板卧推" } },
+        { name:"椅子臂屈伸", sets:3, reps:"12 次", note:"肘向后，身体贴近椅子", alt:{ "哑铃":"哑铃过顶臂屈伸", "弹力带":"弹力带下压" } },
+        { name:"超人式", sets:3, reps:"12 次", note:"趴着抬手抬腿，停 1 秒", alt:{} },
+        { name:"桌下反向划船", sets:3, reps:"10 次", note:"拉向桌沿，夹紧肩胛", alt:{ "单杠/引体向上杆":"反手引体向上（做不了就悬垂）", "哑铃":"单臂哑铃划船", "弹力带":"弹力带划船" } },
+        { name:"平板支撑交替摸肩", sets:3, reps:"每侧 10 次", note:"臀部别晃", alt:{} }
+      ]
+    },
+    {
+      title:"核心 + 燃脂", parts:["核心","全身"], minutes:25,
+      items:[
+        { name:"开合跳", sets:3, reps:"30 秒", note:"落地轻一点", alt:{} },
+        { name:"死虫式", sets:3, reps:"每侧 12 次", note:"腰贴地", alt:{} },
+        { name:"登山跑", sets:3, reps:"30 秒", note:"速度均匀，别憋气", alt:{} },
+        { name:"俄罗斯转体", sets:3, reps:"每侧 12 次", note:"背部挺直，转肩带动手", alt:{ "哑铃":"负重俄罗斯转体" } },
+        { name:"侧平板支撑", sets:3, reps:"每侧 30 秒", note:"身体一条直线", alt:{} }
+      ]
+    }
+  ],
+  "减脂": [
+    {
+      title:"全身燃脂 A（循环 3 轮）", parts:["全身","核心"], minutes:25, circuit:"动作间休 20–30 秒，每轮之间休 60 秒",
+      items:[
+        { name:"开合跳", sets:3, reps:"40 秒", note:"热身 + 拉起心率", alt:{} },
+        { name:"徒手深蹲", sets:3, reps:"15 次", note:"脚跟发力，膝盖不内扣", alt:{ "哑铃":"哑铃深蹲", "弹力带":"弹力带深蹲（脚踩带子）" } },
+        { name:"跪姿俯卧撑", sets:3, reps:"10 次", note:"身体一条直线", alt:{ "哑铃":"哑铃地板卧推" } },
+        { name:"登山跑", sets:3, reps:"30 秒", note:"核心收紧", alt:{} },
+        { name:"平板支撑", sets:3, reps:"40 秒", note:"腰别塌", alt:{} }
+      ]
+    },
+    {
+      title:"全身燃脂 B（循环 3 轮）", parts:["全身","腿臀"], minutes:25, circuit:"动作间休 20–30 秒，每轮之间休 60 秒",
+      items:[
+        { name:"高抬腿", sets:3, reps:"40 秒", note:"大腿抬到水平", alt:{} },
+        { name:"箭步蹲", sets:3, reps:"每侧 10 次", note:"前膝不超过脚尖", alt:{ "哑铃":"手持哑铃箭步蹲", "弹力带":"弹力带箭步蹲" } },
+        { name:"臀桥", sets:3, reps:"15 次", note:"顶峰夹紧", alt:{ "哑铃":"负重臀桥（哑铃放髋部）" } },
+        { name:"标准俯卧撑", sets:3, reps:"8–10 次", note:"做不了就跪姿", alt:{ "哑铃":"哑铃地板卧推" } },
+        { name:"死虫式", sets:3, reps:"每侧 10 次", note:"腰贴地", alt:{} }
+      ]
+    },
+    {
+      title:"低冲击燃脂（护膝版）", parts:["全身","核心"], minutes:25, circuit:"动作间休 30 秒，每轮之间休 60 秒",
+      items:[
+        { name:"原地踏步", sets:3, reps:"1 分钟", note:"手臂跟着摆", alt:{} },
+        { name:"椅子坐站", sets:3, reps:"15 次", note:"慢慢坐下、站起，膝盖对准脚尖", alt:{} },
+        { name:"靠墙静蹲", sets:3, reps:"40 秒", note:"大腿平行地面", alt:{} },
+        { name:"臀桥", sets:3, reps:"15 次", note:"顶峰夹紧", alt:{ "哑铃":"负重臀桥（哑铃放髋部）" } },
+        { name:"跪姿俯卧撑", sets:3, reps:"10 次", note:"身体一条直线", alt:{ "哑铃":"哑铃地板卧推" } }
+      ]
+    }
+  ],
+  "增强体能": [
+    {
+      title:"基础力量", parts:["全身","腿","核心"], minutes:30,
+      items:[
+        { name:"俯卧撑", sets:3, reps:"10 次", note:"做不了就跪姿", alt:{ "哑铃":"哑铃地板卧推" } },
+        { name:"徒手深蹲", sets:3, reps:"15 次", note:"慢下慢起", alt:{ "哑铃":"哑铃深蹲", "弹力带":"弹力带深蹲（脚踩带子）" } },
+        { name:"箭步蹲", sets:3, reps:"每侧 10 次", note:"前膝不超过脚尖", alt:{ "哑铃":"手持哑铃箭步蹲", "弹力带":"弹力带箭步蹲" } },
+        { name:"臀桥", sets:3, reps:"15 次", note:"顶峰停 1 秒", alt:{ "哑铃":"负重臀桥（哑铃放髋部）" } },
+        { name:"平板支撑", sets:3, reps:"40 秒", note:"腰别塌", alt:{} }
+      ]
+    },
+    {
+      title:"心肺循环（4 轮）", parts:["全身","核心"], minutes:25, circuit:"动作之间少休息，每轮之间休 90 秒",
+      items:[
+        { name:"开合跳", sets:4, reps:"40 秒", note:"落地轻一点", alt:{} },
+        { name:"徒手深蹲", sets:4, reps:"15 次", note:"脚跟发力", alt:{ "哑铃":"哑铃深蹲" } },
+        { name:"登山跑", sets:4, reps:"30 秒", note:"核心收紧", alt:{} },
+        { name:"俯卧撑", sets:4, reps:"8 次", note:"做不了就跪姿", alt:{ "哑铃":"哑铃地板卧推" } },
+        { name:"原地高抬腿", sets:4, reps:"30 秒", note:"呼吸跟上", alt:{} }
+      ]
+    },
+    {
+      title:"敏捷 + 核心", parts:["核心","全身"], minutes:25,
+      items:[
+        { name:"波比跳（可去跳跃）", sets:3, reps:"8 次", note:"落地缓冲；膝盖不适就省掉跳跃", alt:{} },
+        { name:"深蹲跳", sets:3, reps:"10 次", note:"轻落地；膝盖不适改徒手深蹲", alt:{} },
+        { name:"侧向滑步", sets:3, reps:"30 秒", note:"屈髋屈膝，重心放低", alt:{} },
+        { name:"俄罗斯转体", sets:3, reps:"每侧 12 次", note:"背部挺直", alt:{ "哑铃":"负重俄罗斯转体" } },
+        { name:"平板支撑", sets:3, reps:"40 秒", note:"腰别塌", alt:{} }
+      ]
+    }
+  ]
+};
+
+var sel = { goal:"塑形", days:3, equip:["无器械"], todayCats:[] };
+
+/* ---------- 计划生成 ---------- */
+function currentProfile(){
+  var p = state.profile || {};
+  var g = SESSIONS[p.goal] ? p.goal : "塑形";
+  var d = parseInt(p.days, 10);
+  if(!WEEK_LAYOUT[d]) d = 3;
+  var e = (p.equip && p.equip.length) ? p.equip : ["无器械"];
+  return { goal:g, days:d, equip:e };
+}
+function equipText(){
+  var e = (state.profile.equip || ["无器械"]).filter(function(x){ return x !== "无器械"; });
+  return e.length ? e.join("、") : "无器械";
+}
+function equipPick(name, alt, equip){
+  if(!alt) return name;
+  var order = ["单杠/引体向上杆","哑铃","弹力带"];
+  for(var i=0;i<order.length;i++){
+    var k = order[i];
+    if(equip.indexOf(k) >= 0 && alt[k]) return alt[k];
+  }
+  return name;
+}
+function weekPlan(){
+  var c = currentProfile();
+  var layout = WEEK_LAYOUT[c.days];
+  var sessions = SESSIONS[c.goal];
+  var week = [];
+  for(var d=0; d<7; d++){
+    var idx = layout.indexOf(d);
+    if(idx < 0){
+      week.push({ rest:true, title:"休息日", parts:[], minutes:0, items:[], circuit:"" });
+      continue;
+    }
+    var s = sessions[idx % sessions.length];
+    var seen = {};
+    var items = [];
+    s.items.forEach(function(it){
+      var nm = equipPick(it.name, it.alt, c.equip);
+      if(seen[nm]) return;
+      seen[nm] = 1;
+      items.push({ name:nm, sets:it.sets, reps:it.reps, note:it.note || "" });
+    });
+    week.push({ rest:false, title:s.title, parts:s.parts.slice(), minutes:s.minutes || 30, items:items, circuit:s.circuit || "" });
+  }
+  return week;
+}
+
+/* ---------- 渲染：头部 / 本周 / 今日 ---------- */
+function renderHead(){
+  var now = new Date();
+  var p = state.profile || {};
+  if(p.goal && SESSIONS[p.goal]){
+    var d = parseInt(p.days, 10); if(!WEEK_LAYOUT[d]) d = 3;
+    $("headSub").textContent = p.goal + " · 每周 " + d + " 天 · " + equipText();
+  } else {
+    $("headSub").textContent = "在家训练 · 数据只存这台手机里";
+  }
+  $("headDate").innerHTML = '<strong>周' + DAYS[dowIdx(now)] + '</strong>' + (now.getMonth()+1) + '月' + now.getDate() + '日';
+}
+function findLog(ds){ for(var i=0;i<state.logs.length;i++) if(state.logs[i].date===ds) return state.logs[i]; return null; }
+function isDone(ds){ var l = findLog(ds); if(l && l.trained) return true; var w = state.workouts[ds]; return !!(w && w.length>0); }
+function renderWeek(){
+  var week = weekPlan();
+  var now = new Date();
+  var dow = dowIdx(now);
+  var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+  var html = "";
+  var doneCount = 0;
+  for(var i=0;i<7;i++){
+    var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    var ds = todayStr(d);
+    var done = isDone(ds);
+    if(done) doneCount++;
+    var day = week[i];
+    var cls = "day" + (day.rest ? " rest" : " planned") + (i === dow ? " today" : "") + (done ? " done" : "");
+    var mark = done ? "✓" : (day.rest ? "休" : "●");
+    html += '<div class="'+cls+'" onclick="openDayView(\''+ds+'\')"><span class="dow">周'+DAYS[i]+'</span><span class="num">'+d.getDate()+'</span><span class="mark">'+mark+'</span></div>';
+  }
+  $("weekView").innerHTML = html;
+  var target = currentProfile().days;
+  $("weekProgBar").style.width = Math.min(100, target ? doneCount / target * 100 : 0) + "%";
+  $("weekProgText").textContent = "已练 " + doneCount + " / " + target + " 天";
+}
+function renderTodaySession(){
+  var week = weekPlan();
+  var i = dowIdx(new Date());
+  var day = week[i];
+  var p = currentProfile();
+  var html = '<div class="eyebrow">今天 · 周' + DAYS[i] + '</div>';
+  if(day.rest){
+    html += '<h2 class="session-title">休息日</h2>'
+      + '<div class="session-meta">目标：' + esc(p.goal) + ' · 每周 ' + p.days + ' 天 · ' + esc(equipText()) + '</div>'
+      + '<div class="rest-box"><strong>今天不用练力量</strong><div class="muted small">散步 20 分钟，或者全身拉伸 10 分钟；睡够觉，明天练得更好。</div></div>';
+  } else {
+    html += '<h2 class="session-title">' + esc(day.title) + '</h2>'
+      + '<div class="session-meta">约 ' + day.minutes + ' 分钟 · ' + day.items.length + ' 个动作 · 目标：' + esc(p.goal) + '</div>';
+    if(day.circuit) html += '<div class="muted small" style="margin:-4px 0 8px;">' + esc(day.circuit) + '</div>';
+    html += '<ol class="exercise-list">';
+    day.items.forEach(function(ex){
+      html += '<li><div class="ex-line"><span class="ex-name ex-link" data-guide="' + esc(ex.name) + '" data-dose="' + ex.sets + ' 组 × ' + esc(ex.reps) + '">' + esc(ex.name) + ' ⓘ</span><span class="ex-dose">' + ex.sets + ' 组 × ' + esc(ex.reps) + '</span></div>'
+        + (ex.note ? '<div class="muted small">' + esc(ex.note) + '</div>' : '') + '</li>';
+    });
+    html += '</ol>';
+  }
+  html += '<div class="rest-box" style="margin-top:10px; background:#f7faff;">' + beginnerStepsHtml() + '</div>';
+  html += '<button type="button" class="ghost" onclick="go(\'plan\')" style="margin-top:12px;">查看本周计划</button>';
+  $("todaySession").innerHTML = html;
+}
+
+/* ---------- 渲染：计划页 ---------- */
+function renderPlanBox(){
+  var week = weekPlan();
+  var p = currentProfile();
+  var meta = p.goal + " · 每周 " + p.days + " 天";
+  if($("planMeta")) $("planMeta").textContent = meta;
+  var todayIdx = dowIdx(new Date());
+  var html = "";
+  week.forEach(function(day, i){
+    var isToday = i === todayIdx;
+    html += '<div class="plan-day' + (isToday ? ' today' : '') + (day.rest ? ' rest' : '') + '">';
+    html += '<div class="plan-day-head"><span class="plan-dow">周' + DAYS[i] + '</span><span class="plan-title">' + esc(day.title) + '</span>' + (isToday ? '<span class="tag acc">今天</span>' : '') + '</div>';
+    if(day.rest){
+      html += '<div class="muted small">散步或拉伸 10 分钟，睡够觉。</div>';
+    } else {
+      html += '<div class="muted small">约 ' + day.minutes + ' 分钟 · ' + day.items.length + ' 个动作' + (day.circuit ? ' · ' + esc(day.circuit) : '') + '</div>';
+      day.items.forEach(function(ex){
+        html += '<div class="plan-ex"><span class="ex-link" data-guide="' + esc(ex.name) + '" data-dose="' + ex.sets + ' 组 × ' + esc(ex.reps) + '">' + esc(ex.name) + ' ⓘ</span><span class="plan-ex-dose">' + ex.sets + ' 组 × ' + esc(ex.reps) + '</span></div>';
+      });
+    }
+    html += '</div>';
+  });
+  $("planBox").innerHTML = html;
+}
+function renderSuggest(){
+  var p = state.profile || {};
+  if(!p.goal || !SESSIONS[p.goal]){
+    $("suggestCard").classList.add("hidden");
+    return;
+  }
+  $("suggestCard").classList.remove("hidden");
+  var latestWeight = p.weight0;
+  var ws = (state.logs || []).filter(function(l){ return l.weight; }).sort(function(a,b){ return a.date.localeCompare(b.date); });
+  if(ws.length) latestWeight = ws[ws.length-1].weight;
+  var w = parseFloat(latestWeight || 0);
+  var lines = [];
+  var c = currentProfile();
+  var week = weekPlan();
+  lines.push("你的计划：每周练 " + c.days + " 天，周一到周日的安排都在下方「每周计划」里；今天是「" + (week[dowIdx(new Date())].rest ? "休息日" : week[dowIdx(new Date())].title) + "」。");
+  if(w > 0){
+    var perKg = { "减脂":28, "增肌":35, "塑形":31, "增强体能":33 }[p.goal] || 31;
+    var cal = Math.round(w * perKg / 10) * 10;
+    var proPerKg = { "减脂":1.6, "增肌":1.8, "塑形":1.6, "增强体能":1.4 }[p.goal] || 1.6;
+    lines.push("按 " + w + "kg 体重的目标「" + p.goal + "」估算：每日总热量约 " + cal + " 千卡，蛋白质每天约 " + Math.round(w * proPerKg) + " 克（约 " + Math.round(w * proPerKg / 7) + " 个鸡蛋的蛋白质，仅供参考）。");
+  }
+  var diet = {
+    "减脂":"三餐正常吃、少油炸少含糖饮料，训练日别空腹练；每周看体重掉 0.3–0.5kg 就说明节奏合适。",
+    "增肌":"每餐都吃到一掌心大小的蛋白质（鸡蛋/鸡胸/鱼/牛奶/豆制品），训练后 1–2 小时内补一餐有碳水+蛋白的饭；每周体重涨 0.2–0.3kg 最好。",
+    "塑形":"热量比维持体重略低 100–200 千卡即可，蛋白质按体重 1.6 倍克数吃；按时吃饭、少熬夜。",
+    "增强体能":"训练日碳水要吃够（米饭/面/燕麦），睡够 6.5 小时以上，恢复跟上才能进步。"
+  }[p.goal];
+  if(diet) lines.push("饮食：" + diet);
+  if(p.injury) lines.push("注意部位「" + p.injury + "」：练到相关动作时减小幅度、量力而行；疼就停，连续疼几天去看医生。");
+  if(c.equip.indexOf("哑铃") >= 0) lines.push("你有哑铃：计划里已经自动换成哑铃动作，重量从最轻的开始试，能标准做满次数再加一点点。");
+  if(c.equip.indexOf("弹力带") >= 0) lines.push("你有弹力带：划船、推举、深蹲都可以用带子加阻力，选能做完目标次数的带子就行。");
+  if(c.equip.indexOf("单杠/引体向上杆") >= 0) lines.push("你有单杠：拉的动作里已经换成引体向上，做不了就做悬垂或脚踩地的澳式引体。");
+  lines.push("进步规则：同一动作连续两次都能轻松完成目标次数，下次就加难度（多 1 组、多 2 次，或放慢下放速度）。");
+  $("suggestBox").innerHTML = lines.map(function(l){ return "<p style='margin:0 0 8px;'>· " + l + "</p>"; }).join("");
+}
+
+/* ---------- 渲染：今日逐组记录 ---------- */
+function renderTodayWorkout(){
+  var day = weekPlan()[dowIdx(new Date())];
+  var ds = todayStr();
+  if(day.rest){
+    $("todayWorkout").innerHTML = '<div class="rest-box"><strong>今天休息</strong><div class="muted small">散步或拉伸 10 分钟；想记一笔的话用上面的「快速打卡」就行。</div></div>';
+    return;
+  }
+  var saved = state.workouts[ds] || [];
+  var html = "";
+  day.items.forEach(function(ex, idx){
+    var rec = null;
+    saved.forEach(function(s){ if(s.name === ex.name) rec = s; });
+    html += '<div class="ex-card"><div class="ex-head"><h3 class="ex-link" data-guide="' + esc(ex.name) + '" data-dose="' + ex.sets + ' 组 × ' + esc(ex.reps) + '">' + esc(ex.name) + ' ⓘ</h3><span class="ex-dose">' + ex.sets + ' 组 × ' + esc(ex.reps) + '</span></div>';
+    if(ex.note) html += '<div class="muted small">' + esc(ex.note) + '</div>';
+    for(var s2=0; s2<ex.sets; s2++){
+      var sv = (rec && rec.sets && rec.sets[s2]) ? rec.sets[s2] : { reps:"", weight:"" };
+      html += '<div class="set-row"><span class="lab">第 ' + (s2+1) + ' 组</span>'
+        + '<input data-ex="' + idx + '" data-set="' + s2 + '" data-f="reps" type="number" inputmode="numeric" placeholder="次数" value="' + esc(sv.reps) + '">'
+        + '<input data-ex="' + idx + '" data-set="' + s2 + '" data-f="weight" type="number" inputmode="decimal" step="0.5" placeholder="负重 kg（可选）" value="' + esc(sv.weight) + '"></div>';
+    }
+    html += '</div>';
+  });
+  html += '<button type="button" class="ghost" onclick="saveTodayWorkout()">保存训练明细</button>';
+  $("todayWorkout").innerHTML = html;
+}
+
+/* ---------- 渲染：记录页 ---------- */
+function row(k, v){ return '<div class="goal-row"><span class="muted">' + k + '</span><strong>' + v + '</strong></div>'; }
+function workoutSetsText(ex){
+  if(!ex || !ex.sets || !ex.sets.length) return "";
+  return ex.sets.map(function(s){
+    var t = (s.reps !== "" && s.reps != null) ? (s.reps + " 次") : "";
+    if(s.weight !== "" && s.weight != null) t += (t ? " · " : "") + s.weight + "kg";
+    return t || "-";
+  }).join(" / ");
+}
+function openDayView(ds){
+  var d = new Date(ds + "T12:00:00");
+  var i = dowIdx(d);
+  var day = weekPlan()[i];
+  var log = findLog(ds);
+  var w = state.workouts[ds];
+  var html = '<div class="sheet-head"><h2>' + esc(ds) + ' · 周' + DAYS[i] + '</h2><button type="button" class="sheet-close" onclick="closeDayView()">关闭</button></div>';
+  html += '<div class="eyebrow">当天安排</div>';
+  if(day.rest){
+    html += '<div class="rest-box" style="margin-top:8px;"><strong>休息日</strong><div class="muted small">散步或拉伸 10 分钟，睡够觉。</div></div>';
+  } else {
+    html += '<div style="font-weight:700; font-size:16px; margin:4px 0 2px;">' + esc(day.title) + '</div>';
+    html += '<div class="muted small" style="margin-bottom:8px;">约 ' + day.minutes + ' 分钟 · ' + day.items.length + ' 个动作</div><div>';
+    day.items.forEach(function(ex){
+      var rec = null;
+      if(w) w.forEach(function(x){ if(x.name === ex.name) rec = x; });
+      html += '<div class="day-ex"><div><div class="ex-link" data-guide="' + esc(ex.name) + '" data-dose="' + ex.sets + ' 组 × ' + esc(ex.reps) + '">' + esc(ex.name) + ' ⓘ</div>'
+        + (ex.note ? '<div class="muted small">' + esc(ex.note) + '</div>' : '')
+        + (rec ? '<div class="small" style="margin-top:2px;">实际：' + esc(workoutSetsText(rec)) + '</div>' : '')
+        + '</div><span class="ex-dose">' + ex.sets + ' 组 × ' + esc(ex.reps) + '</span></div>';
+    });
+    html += '</div>';
+  }
+  html += '<div class="eyebrow" style="margin-top:14px;">当天记录</div>';
+  if(log){
+    var bits = [];
+    if(log.weight) bits.push("体重 " + log.weight + "kg");
+    if(log.sleep) bits.push("睡眠 " + log.sleep + "h");
+    if(log.cats && log.cats.length) bits.push(log.cats.join("、"));
+    html += '<div style="margin-top:6px;"><span class="tag ' + (log.trained ? 'ok' : '') + '">' + (log.trained ? '已训练' : '未训练') + '</span>'
+      + (bits.length ? ' <span class="muted small">' + esc(bits.join(" · ")) + '</span>' : '') + '</div>';
+    if(log.planTitle) html += '<div class="muted small" style="margin-top:4px;">' + esc(log.planTitle) + '</div>';
+    if(log.note) html += '<div class="log-note">' + esc(log.note) + '</div>';
+  } else {
+    html += '<div class="muted" style="margin-top:6px;">这天没有打卡记录。</div>';
+  }
+  if(w && w.length){
+    html += '<div class="muted small" style="margin-top:12px;">逐动作明细</div><div>';
+    w.forEach(function(ex){
+      html += '<div class="day-ex"><span>' + esc(ex.name) + '</span><span class="small" style="text-align:right;">' + esc(workoutSetsText(ex)) + '</span></div>';
+    });
+    html += '</div>';
+  }
+  $("daySheet").innerHTML = html;
+  $("dayModal").classList.remove("hidden");
+}
+function closeDayView(){ $("dayModal").classList.add("hidden"); }
+function renderLogList(){
+  if(!state.logs.length){
+    $("logList").innerHTML = '<div class="muted">还没有打卡记录，今天开始第一天吧。</div>';
+  } else {
+    var items = state.logs.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }).map(function(l){
+      var w = state.workouts[l.date];
+      var sets = 0;
+      if(w) w.forEach(function(ex){ sets += (ex.sets || []).filter(function(s){ return s.reps !== "" || s.weight !== ""; }).length; });
+      var bits = [];
+      if(l.planTitle) bits.push(l.planTitle);
+      if(l.weight) bits.push("体重 " + l.weight + "kg");
+      if(l.sleep) bits.push("睡眠 " + l.sleep + "h");
+      if(l.cats && l.cats.length) bits.push(l.cats.join("、"));
+      if(sets) bits.push("共 " + sets + " 组");
+      return '<div class="log-item"><div class="log-head"><strong>' + l.date + '</strong><span class="tag ' + (l.trained ? 'ok' : '') + '">' + (l.trained ? '已训练' : '未训练') + '</span></div>'
+        + (bits.length ? '<div class="muted small">' + esc(bits.join(" · ")) + '</div>' : '')
+        + (l.note ? '<div class="log-note">' + esc(l.note) + '</div>' : '')
+        + '<div style="display:flex; gap:8px; margin-top:8px;">'
+        + '<button type="button" class="small ghost" onclick="openDayView(\'' + l.date + '\')">查看训练</button>'
+        + '<button type="button" class="small danger" onclick="delLog(\'' + l.date + '\')">删除</button></div></div>';
+    });
+    $("logList").innerHTML = items.join("");
+  }
+  var ws = state.logs.filter(function(l){ return l.weight; }).sort(function(a,b){ return a.date.localeCompare(b.date); });
+  if(!ws.length){
+    $("weightList").innerHTML = '<div class="muted">打卡时填体重，这里会显示变化。</div>';
+  } else {
+    var first = parseFloat(ws[0].weight), last = parseFloat(ws[ws.length-1].weight);
+    var diff = (last - first).toFixed(1);
+    $("weightList").innerHTML = ws.map(function(l){ return row(l.date.slice(5), l.weight + " kg"); }).join("")
+      + '<div class="muted small" style="margin-top:8px;">从 ' + first + 'kg 到 ' + last + 'kg，变化 ' + (diff > 0 ? "+" : "") + diff + 'kg</div>';
+  }
+  var now = new Date(); var dow = dowIdx(now);
+  var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+  var totalSets = 0, trainedDays = 0;
+  for(var i=0;i<7;i++){
+    var ds = todayStr(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
+    var l = findLog(ds); if(l && l.trained) trainedDays++;
+    var w2 = state.workouts[ds];
+    if(w2) w2.forEach(function(ex){ totalSets += (ex.sets || []).filter(function(s){ return s.reps !== "" || s.weight !== ""; }).length; });
+  }
+  var target = currentProfile().days;
+  $("weekSummary").innerHTML = row("本周训练天数", trainedDays + " / " + target + " 天")
+    + row("本周总组数", totalSets + " 组")
+    + row("本周完成情况", trainedDays >= target ? "达标" : "还差 " + (target - trainedDays) + " 天");
+}
+
+/* ---------- 交互 ---------- */
+function go(tab){
+  ["today","plan","log","diet","ai"].forEach(function(t){
+    $("tab-" + t).classList.toggle("hidden", t !== tab);
+    $("nav-" + t).classList.toggle("on", t === tab);
+  });
+  if(tab === "today"){ renderWeek(); renderTodaySession(); renderTodayWorkout(); }
+  if(tab === "log") renderLogList();
+  if(tab === "plan"){ renderPlanBox(); fillReminderForm(); }
+  if(tab === "diet") renderDiet();
+  if(tab === "ai") renderChat();
+  window.scrollTo(0, 0);
+}
+function chips(id, items, selected, onchange, multi){
+  var el = $(id);
+  if(!el) return;
+  el.innerHTML = items.map(function(it){
+    var on = multi ? (selected.indexOf(it) >= 0) : (String(selected) === String(it));
+    return '<button type="button" class="chip' + (on ? " on" : "") + '" data-v="' + esc(it) + '">' + esc(it) + '</button>';
+  }).join("");
+  el.querySelectorAll(".chip").forEach(function(b){
+    b.onclick = function(){
+      var v = b.getAttribute("data-v");
+      if(multi){
+        var i = selected.indexOf(v);
+        if(i >= 0) selected.splice(i, 1); else selected.push(v);
+      } else {
+        selected = v;
+      }
+      onchange(selected);
+      chips(id, items, selected, onchange, multi);
+    };
+  });
+}
+function initChips(){
+  var p = state.profile || {};
+  sel.goal = SESSIONS[p.goal] ? p.goal : "塑形";
+  chips("pGoal", GOALS, sel.goal, function(v){ sel.goal = v; }, false);
+  var d = parseInt(p.days, 10); if(!WEEK_LAYOUT[d]) d = 3;
+  sel.days = d;
+  chips("pDays", [2,3,4,5], sel.days, function(v){ sel.days = parseInt(v, 10); }, false);
+  sel.equip = (p.equip && p.equip.length) ? p.equip.slice() : ["无器械"];
+  chips("pEquip", EQUIP, sel.equip, function(v){
+    if(v.length > 1){
+      var i = v.indexOf("无器械");
+      if(i >= 0) v.splice(i, 1);
+    }
+    if(v.length === 0) v.push("无器械");
+  }, true);
+  var todayParts = weekPlan()[dowIdx(new Date())].parts;
+  if(!sel.todayCats.length && todayParts.length) sel.todayCats = todayParts.slice();
+  chips("qCats", CATS, sel.todayCats, function(v){ sel.todayCats = v; }, true);
+}
+function saveProfile(){
+  var equip = sel.equip.slice();
+  if(equip.indexOf("无器械") >= 0 && equip.length > 1) equip = equip.filter(function(x){ return x !== "无器械"; });
+  if(!equip.length) equip = ["无器械"];
+  state.profile = {
+    sex: $("pSex").value,
+    age: $("pAge").value.trim(),
+    height: $("pHeight").value.trim(),
+    weight0: $("pWeight0").value.trim(),
+    goal: sel.goal,
+    days: sel.days,
+    equip: equip,
+    injury: $("pInjury").value.trim()
+  };
+  sel.equip = equip.slice();
+  save();
+  initChips();
+  renderAll();
+  syncReminder(false);
+  toast("档案已保存，计划已更新");
+}
+function quickCheckin(){
+  var ds = todayStr();
+  var day = weekPlan()[dowIdx(new Date())];
+  var log = findLog(ds) || { date: ds };
+  log.trained = true;
+  var wv = $("qWeight").value.trim();
+  if(wv !== "") log.weight = wv;
+  var sv = $("qSleep").value.trim();
+  if(sv !== "") log.sleep = sv;
+  log.cats = sel.todayCats.length ? sel.todayCats.slice() : day.parts.slice();
+  log.note = $("qNote").value.trim();
+  if(!day.rest) log.planTitle = day.title;
+  var i = state.logs.findIndex(function(l){ return l.date === ds; });
+  if(i >= 0) state.logs[i] = log; else state.logs.push(log);
+  save();
+  $("qNote").value = "";
+  renderWeek(); renderLogList();
+  toast("今日打卡完成");
+}
+function saveTodayWorkout(){
+  var day = weekPlan()[dowIdx(new Date())];
+  if(day.rest){ toast("今天是休息日，不用记明细"); return; }
+  var ds = todayStr();
+  var inputs = document.querySelectorAll("#todayWorkout input");
+  var map = {};
+  inputs.forEach(function(inp){
+    var exIdx = +inp.getAttribute("data-ex"), setIdx = +inp.getAttribute("data-set"), f = inp.getAttribute("data-f");
+    if(!day.items[exIdx]) return;
+    var name = day.items[exIdx].name;
+    if(!map[name]) map[name] = { name: name, sets: [] };
+    while(map[name].sets.length <= setIdx) map[name].sets.push({ reps:"", weight:"" });
+    map[name].sets[setIdx][f] = inp.value.trim();
+  });
+  state.workouts[ds] = Object.keys(map).map(function(k){ return map[k]; });
+  var log = findLog(ds) || { date: ds };
+  log.trained = true;
+  if(!log.planTitle) log.planTitle = day.title;
+  var i = state.logs.findIndex(function(l){ return l.date === ds; });
+  if(i >= 0) state.logs[i] = log; else state.logs.push(log);
+  save();
+  renderWeek(); renderLogList();
+  toast("训练明细已保存");
+}
+function delLog(ds){
+  if(!confirm("删除 " + ds + " 的打卡记录？")) return;
+  state.logs = state.logs.filter(function(l){ return l.date !== ds; });
+  delete state.workouts[ds];
+  save(); renderAll(); renderLogList();
+  toast("已删除");
+}
+function clearAll(){
+  if(!confirm("确定清空所有记录和档案？此操作不可恢复。")) return;
+  state = { profile:{}, logs:[], workouts:{}, reminder:{ enabled:false, time:"19:30" } };
+  sel.todayCats = [];
+  save(); fillProfileForm(); initChips(); renderAll(); fillReminderForm();
+  renderLogList(); toast("已清空");
+}
+function exportData(){
+  var text = JSON.stringify(state, null, 2);
+  if(window.Android && window.Android.saveData){
+    window.Android.saveData(text);
+    toast("已导出到手机「下载」文件夹");
+    return;
+  }
+  var blob = new Blob([text], { type:"application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "fitness-data-" + todayStr() + ".json";
+  a.click();
+}
+function fillProfileForm(){
+  var p = state.profile || {};
+  if(p.sex) $("pSex").value = p.sex;
+  if(p.age) $("pAge").value = p.age;
+  if(p.height) $("pHeight").value = p.height;
+  if(p.weight0) $("pWeight0").value = p.weight0;
+  if(p.injury) $("pInjury").value = p.injury;
+}
+
+/* ---------- 每日提醒 ---------- */
+function fillReminderForm(){
+  var r = state.reminder || { enabled:false, time:"19:30" };
+  $("remEnabled").checked = !!r.enabled;
+  $("remTime").value = r.time || "19:30";
+}
+function saveReminder(){
+  state.reminder = { enabled: $("remEnabled").checked, time: $("remTime").value || "19:30" };
+  save();
+  syncReminder(true);
+}
+function syncReminder(showToast){
+  var r = state.reminder || {};
+  var titles = weekPlan().map(function(day, i){ return "周" + DAYS[i] + " · " + day.title; });
+  if(window.Android && window.Android.setReminder){
+    try{
+      var msg = window.Android.setReminder(r.enabled ? (r.time || "19:30") : "", JSON.stringify(titles));
+      if(showToast && msg) toast(msg);
+    }catch(e){ if(showToast) toast("提醒设置失败：" + e.message); }
+  } else if(showToast){
+    toast(r.enabled ? "已保存（装 App 后才能发系统通知）" : "已关闭提醒");
+  }
+}
+
+/* ---------- AI 答疑 ---------- */
+var AI_CFG_KEY = "fitness_ai_cfg_v1";
+var AI_CHAT_KEY = "fitness_ai_chat_v1";
+var AI_CFG_VERSION = 2;
+var aiCfg = { v:2, base:"https://api.deepseek.com/v1", model:"deepseek-chat", key:"" };
+var aiChat = [];
+var aiBusy = false;
+
+function aiLoad(){
+  try{
+    var c = localStorage.getItem(AI_CFG_KEY);
+    if(c){
+      var saved = JSON.parse(c);
+      if(saved && saved.v === AI_CFG_VERSION && saved.base){
+        aiCfg = Object.assign(aiCfg, saved);
+      } else {
+        localStorage.setItem(AI_CFG_KEY, JSON.stringify(aiCfg));
+      }
+    }
+  }catch(e){}
+  try{ var h = localStorage.getItem(AI_CHAT_KEY); if(h) aiChat = JSON.parse(h) || []; }catch(e){}
+}
+function aiSaveCfg(){
+  aiCfg.base = $("aiBase").value.trim();
+  aiCfg.model = $("aiModel").value.trim();
+  aiCfg.key = $("aiKey").value.trim();
+  aiCfg.v = AI_CFG_VERSION;
+  try{ localStorage.setItem(AI_CFG_KEY, JSON.stringify(aiCfg)); }catch(e){}
+  toast("AI 设置已保存");
+  renderChat();
+}
+function aiSystemPrompt(){
+  var p = state.profile || {};
+  var lines = [
+    "你是健身教练「毛毛」，一只白色毛茸茸的小狗，说话直白、热情、短句为主，偶尔带一点小狗语气（呜/汪），但回答要专业、具体、安全。",
+    "用户在家自己练，没有健身房。请用中文回答，给可执行的建议（几组几次、怎么做、怎么吃），涉及伤病或持续疼痛时提醒就医、不要硬撑。每次回答尽量控制在 250 字以内。"
+  ];
+  if(p.sex) lines.push("性别：" + p.sex);
+  if(p.age) lines.push("年龄：" + p.age);
+  if(p.height) lines.push("身高：" + p.height + "cm");
+  if(p.weight0) lines.push("体重：" + p.weight0 + "kg");
+  if(p.goal) lines.push("目标：" + p.goal + "；每周练 " + (p.days || 3) + " 天");
+  if(p.equip && p.equip.length) lines.push("器械：" + p.equip.join("、"));
+  if(p.injury) lines.push("伤病/不适：" + p.injury);
+  try{
+    var dw = $("dietBox");
+    if(dw && window.DIET && p.goal && DIET[p.goal]) lines.push("饮食推荐（我给你的每日目标与餐食）已经在 App 的「饮食」页里，用户问吃的问题时按它来：每日热量按体重估、蛋白质按体重×1.4到1.8克、一日三餐和加餐见「饮食」页，份量用手量（一掌心蛋白、一拳头主食、两拳头蔬菜）。用户问具体一餐怎么吃时，用常见的中文食物（米饭、鸡蛋、鸡胸、豆腐、青菜、牛奶、香蕉、外卖/食堂）给可执行的替换，别硬推健身房餐。");
+  }catch(e){}
+  try{
+    var day = weekPlan()[dowIdx(new Date())];
+    lines.push("今天的计划：" + (day.rest ? "休息日" : day.title + "（" + day.items.map(function(e){ return e.name + " " + e.sets + "组×" + e.reps; }).join("；") + "）"));
+  }catch(e){}
+  var logs = (state.logs || []).slice(-7);
+  if(logs.length){
+    lines.push("最近 7 条打卡：" + logs.map(function(l){
+      var bits = [l.date];
+      if(l.trained) bits.push("训练了");
+      if(l.cats && l.cats.length) bits.push(l.cats.join("/"));
+      if(l.weight) bits.push("体重" + l.weight);
+      if(l.sleep) bits.push("睡眠" + l.sleep + "h");
+      if(l.note) bits.push("备注:" + l.note);
+      return bits.join(" ");
+    }).join("；"));
+  }
+  return lines.join("\n");
+}
+function renderChat(){
+  var el = $("chatList");
+  if(!el) return;
+  if(!aiChat.length){
+    el.innerHTML = '<div class="muted" style="padding:8px 2px;">还没聊过。直接打字问我，比如：今天练完大腿很酸，明天该休息吗？</div>';
+  } else {
+    el.innerHTML = aiChat.map(function(m){
+      var cls = m.role === "user" ? "user" : (m.err ? "err" : "ai");
+      return '<div class="msg ' + cls + '">' + esc(m.content) + '</div>';
+    }).join("");
+    el.scrollTop = el.scrollHeight;
+  }
+  var hint = $("aiCfgHint");
+  if(hint) hint.textContent = aiCfg.key ? ("已保存 Key（长度 " + aiCfg.key.length + "），模型：" + aiCfg.model) : "还没有保存 API Key，填完点「保存设置」。";
+}
+function aiPersistChat(){
+  try{ localStorage.setItem(AI_CHAT_KEY, JSON.stringify(aiChat.slice(-40))); }catch(e){}
+}
+function aiClear(){
+  if(!aiChat.length){ toast("对话本来就是空的"); return; }
+  if(!confirm("清空和 AI 的对话记录？")) return;
+  aiChat = []; aiPersistChat(); renderChat();
+}
+function aiSend(){
+  if(aiBusy){ toast("上一条还在等回复，稍等"); return; }
+  var input = $("aiInput");
+  var q = input.value.trim();
+  if(!q){ toast("先写点问题"); return; }
+  if(!aiCfg.key){ toast("先去下面填 API Key 并保存"); return; }
+  aiChat.push({ role:"user", content:q });
+  input.value = "";
+  aiPersistChat(); renderChat();
+  var messages = [{ role:"system", content: aiSystemPrompt() }];
+  aiChat.slice(-12).forEach(function(m){ if(!m.err) messages.push({ role:m.role, content:m.content }); });
+  aiBusy = true;
+  $("aiSendBtn").textContent = "AI 思考中…";
+  $("aiSendBtn").disabled = true;
+  if(window.Android && window.Android.aiChat){
+    window.__aiCallback = function(id, resp){
+      try{ aiOnReply(JSON.parse(resp)); }catch(e){ aiOnReply({ ok:false, error:"解析回复失败：" + e.message }); }
+    };
+    window.Android.aiChat(JSON.stringify({ id:String(Date.now()), apiBase:aiCfg.base, apiKey:aiCfg.key, model:aiCfg.model, messages:messages, maxTokens:1200 }));
+  } else {
+    fetch(aiCfg.base.replace(/\/+$/, "") + "/chat/completions", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + aiCfg.key },
+      body: JSON.stringify({ model:aiCfg.model, messages:messages, stream:false, max_tokens:1200 })
+    }).then(function(r){ return r.text().then(function(t){ return { code:r.status, text:t }; }); })
+      .then(function(res){
+        if(res.code < 200 || res.code >= 300) throw new Error("HTTP " + res.code + "：" + res.text.slice(0,300));
+        var obj = JSON.parse(res.text);
+        var content = obj.choices && obj.choices[0] && obj.choices[0].message ? obj.choices[0].message.content : "";
+        if(!content) throw new Error("AI 没有返回内容");
+        aiOnReply({ ok:true, content:content });
+      }).catch(function(e){ aiOnReply({ ok:false, error:e.message }); });
+  }
+}
+function aiOnReply(res){
+  aiBusy = false;
+  $("aiSendBtn").textContent = "发送";
+  $("aiSendBtn").disabled = false;
+  if(res && res.ok && res.content){
+    aiChat.push({ role:"assistant", content:res.content });
+  } else {
+    var msg = (res && res.error) ? res.error : "调用失败";
+    aiChat.push({ role:"assistant", content:"出错了：" + msg, err:true });
+  }
+  aiPersistChat(); renderChat();
+}
+function aiInitForm(){
+  $("aiBase").value = aiCfg.base || "";
+  $("aiModel").value = aiCfg.model || "";
+  $("aiKey").value = aiCfg.key || "";
+  renderChat();
+}
+
+/* ---------- 自动更新 ---------- */
+var pendingUpdate = null;
+function checkUpdate(silent){
+  if(!(window.Android && window.Android.checkUpdate)){
+    if(!silent) toast("自动更新只在 App 里可用");
+    return;
+  }
+  if(!silent) toast("正在检查更新…");
+  window.__updateInfo = function(resp){
+    var r = null;
+    try{ r = JSON.parse(resp); }catch(e){}
+    if(!r || !r.ok){ if(!silent) toast("检查更新失败：" + ((r && r.error) || "网络问题")); return; }
+    if(!r.update){ if(!silent) toast("已经是最新版本 " + (r.assetVersion || ASSET_VERSION)); return; }
+    pendingUpdate = r;
+    var bar = $("updateBar");
+    if(!bar) return;
+    bar.innerHTML = '<div style="font-weight:700; font-size:15px;">发现新版本 ' + esc(r.assetVersion) + '</div>'
+      + (r.notes ? '<div class="muted small" style="margin-top:2px;">' + esc(r.notes) + '</div>' : '')
+      + '<div style="display:flex; gap:8px; margin-top:10px;">'
+      + '<button type="button" class="small" onclick="applyUpdate()">现在更新</button>'
+      + '<button type="button" class="small ghost" onclick="hideUpdateBar()">稍后</button></div>';
+    bar.classList.remove("hidden");
+  };
+  window.Android.checkUpdate(ASSET_VERSION);
+}
+function hideUpdateBar(){ var bar = $("updateBar"); if(bar) bar.classList.add("hidden"); }
+function applyUpdate(){
+  if(!pendingUpdate || window.__updating) return;
+  window.__updating = true;
+  var bar = $("updateBar");
+  if(bar) bar.innerHTML = '<div style="font-weight:700; font-size:15px;">正在下载更新…</div><div class="muted small" style="margin-top:2px;">下载完成会自动刷新，稍等一下</div>';
+  window.__updateDone = function(resp){
+    window.__updating = false;
+    var r = null;
+    try{ r = JSON.parse(resp); }catch(e){}
+    if(r && r.ok){ toast("更新完成，正在刷新"); setTimeout(function(){ location.reload(); }, 400); }
+    else {
+      var msg = (r && r.error) ? r.error : "下载失败";
+      if(bar) bar.innerHTML = '<div style="font-weight:700; font-size:15px;">更新失败</div><div class="muted small" style="margin-top:2px;">' + esc(msg) + '</div><div style="margin-top:10px;"><button type="button" class="small ghost" onclick="hideUpdateBar()">知道了</button></div>';
+    }
+  };
+  window.Android.applyUpdate(JSON.stringify(pendingUpdate));
+}
+
+/* ---------- 启动 ---------- */
+function renderAll(){
+  renderHead(); renderWeek(); renderTodaySession(); renderTodayWorkout(); renderPlanBox(); renderSuggest(); renderDiet();
+}
+function initAll(){
+  load();
+  if(!state.profile) state.profile = {};
+  if(!state.logs) state.logs = [];
+  if(!state.workouts) state.workouts = {};
+  if(!state.reminder) state.reminder = { enabled:false, time:"19:30" };
+  fillProfileForm();
+  initChips();
+  renderAll();
+  aiLoad();
+  aiInitForm();
+  fillReminderForm();
+  if(state.reminder && state.reminder.enabled) syncReminder(false);
+  setTimeout(function(){ checkUpdate(true); }, 1200);
+}
+initAll();
+</script>
+</body>
+</html>

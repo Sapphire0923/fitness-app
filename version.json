@@ -1,0 +1,5 @@
+{
+  "assetVersion": "2.2",
+  "notes": "新增自动检查更新：以后我发新版，打开 App 会提示，点「现在更新」就行；点本周日期可以回看历史训练。",
+  "files": ["index.html", "guide-data.js", "guide-img.js", "guide.js", "diet.js"]
+}
