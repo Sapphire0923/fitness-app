@@ -32,9 +32,9 @@ var DIET = {
       "外卖：加一份鸡腿/鸡蛋/豆腐，别只吃面或盖饭。"
     ]
   },
-  "塑形": {
-    kcalNote:"每天比维持体重少 100–200 千卡，吃到不撑不饿就行",
-    proteinNote:"蛋白质 1.6 克/公斤体重",
+  "薄肌": {
+    kcalNote:"吃到维持体重的量就行（别节食），少糖少油",
+    proteinNote:"蛋白质 1.6–1.8 克/公斤体重",
     meals:[
       { t:"早餐", m:"1 个鸡蛋 + 1 杯牛奶/豆浆 + 1 个拳头主食", note:"早餐吃了，练的时候不容易头晕" },
       { t:"午餐", m:"1 掌心肉/鱼/豆制品 + 1 拳头米饭 + 2 拳头蔬菜", note:"一半盘子是菜" },
@@ -43,6 +43,7 @@ var DIET = {
     ],
     tips:[
       "每一餐都用同一个盘子：一半蔬菜、四分之一蛋白、四分之一主食。",
+      "每天快走或慢跑 20–30 分钟（休息日也走），每坐 1 小时起来活动 2 分钟。",
       "饮料换成白水/无糖茶；零食换成水果、坚果一小把。",
       "食堂打菜：一荤两素，荤选不油炸的。"
     ]
@@ -66,7 +67,7 @@ var DIET = {
 
 function dietHtml(){
   var p = state.profile || {};
-  var goal = DIET[p.goal] ? p.goal : "塑形";
+  var goal = DIET[p.goal] ? p.goal : "薄肌";
   var d = DIET[goal];
   var latest = p.weight0 || "";
   var ws = (state.logs || []).filter(function(l){ return l.weight; }).sort(function(a,b){ return a.date.localeCompare(b.date); });
@@ -75,9 +76,9 @@ function dietHtml(){
   var html = '';
   html += '<div class="card"><h2>每天的目标</h2><div class="diet-targets">';
   if(w > 0){
-    var perKg = { "减脂":28, "增肌":35, "塑形":31, "增强体能":33 }[goal] || 31;
+    var perKg = { "减脂":28, "增肌":35, "薄肌":31, "增强体能":33 }[goal] || 31;
     var cal = Math.round(w * perKg / 10) * 10;
-    var proPerKg = { "减脂":1.6, "增肌":1.8, "塑形":1.6, "增强体能":1.4 }[goal] || 1.6;
+    var proPerKg = { "减脂":1.6, "增肌":1.8, "薄肌":1.7, "增强体能":1.4 }[goal] || 1.6;
     var pro = Math.round(w * proPerKg);
     var water = Math.round(w * 35);
     html += '<div class="goal-row"><span class="muted">每日热量（估算）</span><strong>' + cal + ' 千卡</strong></div>'

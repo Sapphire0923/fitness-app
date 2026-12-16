@@ -166,6 +166,11 @@
 
     <div class="card" id="todaySession"></div>
 
+    <div class="card hidden" id="dailyCard">
+      <h2>每天顺手做</h2>
+      <div id="dailyBox"></div>
+    </div>
+
     <div class="card">
       <h2>快速打卡</h2>
       <div class="row">
@@ -220,6 +225,11 @@
         <span class="muted" id="planMeta"></span>
       </div>
       <div id="planBox"></div>
+    </div>
+
+    <div class="card hidden" id="planDailyCard">
+      <h2>每天顺手做</h2>
+      <div id="planDailyBox"></div>
     </div>
 
     <div class="card">
@@ -325,7 +335,7 @@
 <script src="diet.js"></script>
 <script>
 var LS_KEY = "fitness_checkin_v1";
-var ASSET_VERSION = "2.2";
+var ASSET_VERSION = "2.3";
 var state = { profile:{}, logs:[], workouts:{}, reminder:{ enabled:false, time:"19:30" } };
 
 function load(){ try{ var s = localStorage.getItem(LS_KEY); if(s){ var o = JSON.parse(s); if(o && typeof o === "object") state = Object.assign(state, o); } }catch(e){} }
@@ -337,7 +347,7 @@ function $(id){ return document.getElementById(id); }
 function dowIdx(d){ return ((d || new Date()).getDay() + 6) % 7; }
 
 /* ---------- 基础选项与每周训练模板 ---------- */
-var GOALS = ["减脂","增肌","塑形","增强体能"];
+var GOALS = ["薄肌","减脂","增肌","增强体能"];
 var EQUIP = ["无器械","哑铃","弹力带","瑜伽垫","单杠/引体向上杆"];
 var CATS = ["胸","背","腿","臀","肩臂","核心","全身","拉伸"];
 var DAYS = ["一","二","三","四","五","六","日"];
@@ -376,35 +386,35 @@ var SESSIONS = {
       ]
     }
   ],
-  "塑形": [
+  "薄肌": [
     {
-      title:"臀腿线条", parts:["臀","腿","核心"], minutes:30,
+      title:"腿臀 + 核心", parts:["腿","臀","核心"], minutes:30,
       items:[
-        { name:"相扑深蹲", sets:3, reps:"15 次", note:"双脚比肩宽，脚尖外八，臀部往后坐", alt:{ "哑铃":"哑铃相扑深蹲", "弹力带":"弹力带相扑深蹲" } },
-        { name:"臀桥", sets:4, reps:"15 次", note:"顶峰停顿 2 秒", alt:{ "哑铃":"负重臀桥（哑铃放髋部）" } },
-        { name:"侧卧抬腿", sets:3, reps:"每侧 15 次", note:"腿伸直，慢慢抬落", alt:{ "弹力带":"弹力带侧卧抬腿" } },
-        { name:"保加利亚分腿蹲", sets:3, reps:"每侧 10 次", note:"后脚搭椅子，上身微前倾", alt:{ "哑铃":"哑铃分腿蹲", "弹力带":"弹力带分腿蹲" } },
-        { name:"平板支撑", sets:3, reps:"40 秒", note:"腰别塌", alt:{} }
+        { name:"徒手深蹲", sets:3, reps:"12–15 次", note:"脚与肩同宽，膝盖朝脚尖方向，慢下慢起", alt:{ "哑铃":"哑铃深蹲", "弹力带":"弹力带深蹲（脚踩带子）" } },
+        { name:"相扑深蹲", sets:3, reps:"12–15 次", note:"双脚比肩宽，脚尖外八，臀部往后坐", alt:{ "哑铃":"哑铃相扑深蹲", "弹力带":"弹力带相扑深蹲" } },
+        { name:"单腿臀桥", sets:3, reps:"每侧 10–12 次", note:"一条腿伸直，髋部顶到最高，顶端停 1 秒", alt:{ "哑铃":"单腿负重臀桥（轻哑铃）" } },
+        { name:"死虫式", sets:3, reps:"每侧 10 次", note:"腰贴地，对侧手脚慢慢伸出", alt:{} },
+        { name:"平板支撑", sets:3, reps:"30 秒", note:"头、背、臀一条直线，别塌腰", alt:{} }
       ]
     },
     {
-      title:"上肢线条", parts:["胸","背","肩臂"], minutes:30,
+      title:"全身（推 + 腿）", parts:["胸","腿","臀","核心"], minutes:30,
       items:[
-        { name:"跪姿俯卧撑", sets:3, reps:"12 次", note:"膝盖着地，身体一条直线", alt:{ "哑铃":"哑铃地板卧推" } },
-        { name:"椅子臂屈伸", sets:3, reps:"12 次", note:"肘向后，身体贴近椅子", alt:{ "哑铃":"哑铃过顶臂屈伸", "弹力带":"弹力带下压" } },
-        { name:"超人式", sets:3, reps:"12 次", note:"趴着抬手抬腿，停 1 秒", alt:{} },
-        { name:"桌下反向划船", sets:3, reps:"10 次", note:"拉向桌沿，夹紧肩胛", alt:{ "单杠/引体向上杆":"反手引体向上（做不了就悬垂）", "哑铃":"单臂哑铃划船", "弹力带":"弹力带划船" } },
-        { name:"平板支撑交替摸肩", sets:3, reps:"每侧 10 次", note:"臀部别晃", alt:{} }
+        { name:"保加利亚分腿蹲", sets:3, reps:"每侧 10 次", note:"后脚搭沙发或椅子，重心在前腿", alt:{ "哑铃":"哑铃分腿蹲", "弹力带":"弹力带分腿蹲" } },
+        { name:"靠墙静蹲", sets:3, reps:"30–45 秒", note:"大腿平行地面，膝盖对准脚尖", alt:{} },
+        { name:"跪姿俯卧撑", sets:3, reps:"8–12 次", note:"膝盖着地，身体一条直线；做不了就扶着墙做", alt:{ "哑铃":"哑铃地板卧推", "弹力带":"弹力带俯卧撑（弹力带绕背）" } },
+        { name:"侧平板支撑", sets:3, reps:"每侧 20–30 秒", note:"身体一条直线，别塌腰", alt:{} },
+        { name:"椅子臂屈伸", sets:3, reps:"10–12 次", note:"背靠椅子，屈肘向后，肩膀下沉", alt:{ "哑铃":"哑铃过顶臂屈伸", "弹力带":"弹力带下压" } }
       ]
     },
     {
-      title:"核心 + 燃脂", parts:["核心","全身"], minutes:25,
+      title:"腿臀 + 心肺", parts:["腿","臀","全身"], minutes:30,
       items:[
-        { name:"开合跳", sets:3, reps:"30 秒", note:"落地轻一点", alt:{} },
-        { name:"死虫式", sets:3, reps:"每侧 12 次", note:"腰贴地", alt:{} },
-        { name:"登山跑", sets:3, reps:"30 秒", note:"速度均匀，别憋气", alt:{} },
-        { name:"俄罗斯转体", sets:3, reps:"每侧 12 次", note:"背部挺直，转肩带动手", alt:{ "哑铃":"负重俄罗斯转体" } },
-        { name:"侧平板支撑", sets:3, reps:"每侧 30 秒", note:"身体一条直线", alt:{} }
+        { name:"箭步蹲", sets:3, reps:"每侧 10–12 次", note:"前膝不超过脚尖，上身保持直", alt:{ "哑铃":"手持哑铃箭步蹲", "弹力带":"弹力带箭步蹲" } },
+        { name:"臀桥", sets:3, reps:"15 次", note:"顶峰夹紧臀部，停 1 秒", alt:{ "哑铃":"负重臀桥（哑铃放髋部）" } },
+        { name:"提踵", sets:3, reps:"20 次", note:"扶着墙，脚跟慢慢抬起再放下", alt:{} },
+        { name:"开合跳", sets:3, reps:"40 秒", note:"落地轻一点；楼下怕吵就换成「原地高抬腿」", alt:{} },
+        { name:"侧卧抬腿", sets:3, reps:"每侧 15 次", note:"腿伸直，慢慢抬落", alt:{ "弹力带":"弹力带侧卧抬腿" } }
       ]
     }
   ],
@@ -474,12 +484,21 @@ var SESSIONS = {
   ]
 };
 
-var sel = { goal:"塑形", days:3, equip:["无器械"], todayCats:[] };
+/* 每天顺手做：不占训练日，跟着当天一起完成就行（文案保持日常说法）。 */
+var DAILY = {
+  "薄肌": [
+    { name:"凯格尔运动", reps:"每天 3 组 × 10 次", note:"收缩 3–5 秒、放松 5 秒，早晚各练一次；别憋气，肚子和屁股别用力" },
+    { name:"快走或慢跑", reps:"20–30 分钟", note:"每周 4–5 天，休息日也走；能边说话边走的强度" },
+    { name:"久坐起身", reps:"每 1 小时", note:"起来活动 2 分钟，走两步、伸个懒腰" }
+  ]
+};
+
+var sel = { goal:"薄肌", days:3, equip:["无器械"], todayCats:[] };
 
 /* ---------- 计划生成 ---------- */
 function currentProfile(){
   var p = state.profile || {};
-  var g = SESSIONS[p.goal] ? p.goal : "塑形";
+  var g = SESSIONS[p.goal] ? p.goal : "薄肌";
   var d = parseInt(p.days, 10);
   if(!WEEK_LAYOUT[d]) d = 3;
   var e = (p.equip && p.equip.length) ? p.equip : ["无器械"];
@@ -609,6 +628,27 @@ function renderPlanBox(){
   });
   $("planBox").innerHTML = html;
 }
+function renderDaily(){
+  var c = currentProfile();
+  var list = DAILY[c.goal] || [];
+  var cards = [$("dailyCard"), $("planDailyCard")];
+  var boxes = [$("dailyBox"), $("planDailyBox")];
+  cards.forEach(function(card, ci){
+    if(!card) return;
+    if(!list.length){ card.classList.add("hidden"); return; }
+    card.classList.remove("hidden");
+    if(boxes[ci]) boxes[ci].innerHTML = dailyHtml(list);
+  });
+}
+function dailyHtml(list){
+  var html = '<ol class="exercise-list">';
+  list.forEach(function(d){
+    html += '<li><div class="ex-line"><span class="ex-name ex-link" data-guide="' + esc(d.name) + '" data-dose="' + esc(d.reps) + '">' + esc(d.name) + ' ⓘ</span><span class="ex-dose">' + esc(d.reps) + '</span></div>'
+      + (d.note ? '<div class="muted small">' + esc(d.note) + '</div>' : '') + '</li>';
+  });
+  html += '</ol>';
+  return html;
+}
 function renderSuggest(){
   var p = state.profile || {};
   if(!p.goal || !SESSIONS[p.goal]){
@@ -625,18 +665,19 @@ function renderSuggest(){
   var week = weekPlan();
   lines.push("你的计划：每周练 " + c.days + " 天，周一到周日的安排都在下方「每周计划」里；今天是「" + (week[dowIdx(new Date())].rest ? "休息日" : week[dowIdx(new Date())].title) + "」。");
   if(w > 0){
-    var perKg = { "减脂":28, "增肌":35, "塑形":31, "增强体能":33 }[p.goal] || 31;
+    var perKg = { "减脂":28, "增肌":35, "薄肌":31, "增强体能":33 }[p.goal] || 31;
     var cal = Math.round(w * perKg / 10) * 10;
-    var proPerKg = { "减脂":1.6, "增肌":1.8, "塑形":1.6, "增强体能":1.4 }[p.goal] || 1.6;
+    var proPerKg = { "减脂":1.6, "增肌":1.8, "薄肌":1.7, "增强体能":1.4 }[p.goal] || 1.6;
     lines.push("按 " + w + "kg 体重的目标「" + p.goal + "」估算：每日总热量约 " + cal + " 千卡，蛋白质每天约 " + Math.round(w * proPerKg) + " 克（约 " + Math.round(w * proPerKg / 7) + " 个鸡蛋的蛋白质，仅供参考）。");
   }
   var diet = {
     "减脂":"三餐正常吃、少油炸少含糖饮料，训练日别空腹练；每周看体重掉 0.3–0.5kg 就说明节奏合适。",
     "增肌":"每餐都吃到一掌心大小的蛋白质（鸡蛋/鸡胸/鱼/牛奶/豆制品），训练后 1–2 小时内补一餐有碳水+蛋白的饭；每周体重涨 0.2–0.3kg 最好。",
-    "塑形":"热量比维持体重略低 100–200 千卡即可，蛋白质按体重 1.6 倍克数吃；按时吃饭、少熬夜。",
+    "薄肌":"保持体重不超标、别节食：每餐一掌心蛋白质 + 一拳头主食 + 两拳头蔬菜，少糖少油；每天快走 20–30 分钟，休息日也走。",
     "增强体能":"训练日碳水要吃够（米饭/面/燕麦），睡够 6.5 小时以上，恢复跟上才能进步。"
   }[p.goal];
   if(diet) lines.push("饮食：" + diet);
+  if(DAILY[c.goal]) lines.push("每天顺手做：" + DAILY[c.goal].map(function(d){ return d.name + "（" + d.reps + "）"; }).join("；") + "。");
   if(p.injury) lines.push("注意部位「" + p.injury + "」：练到相关动作时减小幅度、量力而行；疼就停，连续疼几天去看医生。");
   if(c.equip.indexOf("哑铃") >= 0) lines.push("你有哑铃：计划里已经自动换成哑铃动作，重量从最轻的开始试，能标准做满次数再加一点点。");
   if(c.equip.indexOf("弹力带") >= 0) lines.push("你有弹力带：划船、推举、深蹲都可以用带子加阻力，选能做完目标次数的带子就行。");
@@ -812,7 +853,7 @@ function chips(id, items, selected, onchange, multi){
 }
 function initChips(){
   var p = state.profile || {};
-  sel.goal = SESSIONS[p.goal] ? p.goal : "塑形";
+  sel.goal = SESSIONS[p.goal] ? p.goal : "薄肌";
   chips("pGoal", GOALS, sel.goal, function(v){ sel.goal = v; }, false);
   var d = parseInt(p.days, 10); if(!WEEK_LAYOUT[d]) d = 3;
   sel.days = d;
@@ -1141,11 +1182,12 @@ function applyUpdate(){
 
 /* ---------- 启动 ---------- */
 function renderAll(){
-  renderHead(); renderWeek(); renderTodaySession(); renderTodayWorkout(); renderPlanBox(); renderSuggest(); renderDiet();
+  renderHead(); renderWeek(); renderTodaySession(); renderTodayWorkout(); renderPlanBox(); renderDaily(); renderSuggest(); renderDiet();
 }
 function initAll(){
   load();
   if(!state.profile) state.profile = {};
+  if(state.profile.goal === "塑形"){ state.profile.goal = "薄肌"; save(); }
   if(!state.logs) state.logs = [];
   if(!state.workouts) state.workouts = {};
   if(!state.reminder) state.reminder = { enabled:false, time:"19:30" };

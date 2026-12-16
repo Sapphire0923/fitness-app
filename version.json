@@ -1,5 +1,5 @@
 {
-  "assetVersion": "2.2",
-  "notes": "新增自动检查更新：以后我发新版，打开 App 会提示，点「现在更新」就行；点本周日期可以回看历史训练。",
+  "assetVersion": "2.3",
+  "notes": "目标换成「薄肌」三天居家计划（周一腿臀+核心、周三全身推+腿、周五腿臀+心肺），加了每天顺手做（凯格尔、快走、久坐起身）。",
   "files": ["index.html", "guide-data.js", "guide-img.js", "guide.js", "diet.js"]
 }

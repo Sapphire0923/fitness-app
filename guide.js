@@ -173,11 +173,23 @@ function animSvg(type){
       + '<circle cx="96" cy="42" r="11" fill="#1d6fe0"/><rect x="89" y="52" width="14" height="34" rx="7" fill="#1d6fe0"/>'
       + '<rect x="80" y="82" width="44" height="10" rx="5" fill="#5f9bf0"/>'
       + '<rect x="118" y="56" width="8" height="24" rx="4" fill="#93b8f0"/></g>';
-  } else if(type === "march"){
+  } else if(type === "march" || type === "walk"){
+    var mDur = type === "walk" ? "1.6s" : "1.2s";
     s = common
       + '<g><circle cx="100" cy="32" r="11" fill="#1d6fe0"/><rect x="92" y="42" width="16" height="32" rx="8" fill="#1d6fe0"/></g>'
-      + '<path d="M94 72 L90 104" stroke="#5f9bf0" stroke-width="9" stroke-linecap="round"><animate attributeName="d" values="M94 72 L90 104;M94 72 L88 76;M94 72 L90 104" dur="1.2s" repeatCount="indefinite"/></path>'
-      + '<path d="M106 72 L110 104" stroke="#93b8f0" stroke-width="9" stroke-linecap="round"><animate attributeName="d" values="M106 72 L110 104;M106 72 L112 76;M106 72 L110 104" dur="1.2s" repeatCount="indefinite"/></path>';
+      + '<path d="M94 72 L90 104" stroke="#5f9bf0" stroke-width="9" stroke-linecap="round"><animate attributeName="d" values="M94 72 L90 104;M94 72 L88 76;M94 72 L90 104" dur="' + mDur + '" repeatCount="indefinite"/></path>'
+      + '<path d="M106 72 L110 104" stroke="#93b8f0" stroke-width="9" stroke-linecap="round"><animate attributeName="d" values="M106 72 L110 104;M106 72 L112 76;M106 72 L110 104" dur="' + mDur + '" repeatCount="indefinite"/></path>';
+  } else if(type === "calf"){
+    s = common
+      + '<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -9;0 0" dur="' + dur + '" repeatCount="indefinite"/>'
+      + '<circle cx="100" cy="32" r="11" fill="#1d6fe0"/><rect x="92" y="42" width="16" height="32" rx="8" fill="#1d6fe0"/>'
+      + '<path d="M96 74 L96 104" stroke="#5f9bf0" stroke-width="9" stroke-linecap="round"/>'
+      + '<path d="M104 74 L104 104" stroke="#93b8f0" stroke-width="9" stroke-linecap="round"/></g>';
+  } else if(type === "kegel"){
+    s = common
+      + '<circle cx="100" cy="36" r="11" fill="#1d6fe0"/><rect x="92" y="46" width="16" height="30" rx="8" fill="#1d6fe0"/>'
+      + '<path d="M96 76 L96 100 L124 100" fill="none" stroke="#5f9bf0" stroke-width="9" stroke-linecap="round"/>'
+      + '<circle cx="100" cy="72" r="10" fill="none" stroke="#93b8f0" stroke-width="3"><animate attributeName="r" values="8;20;8" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0.2;1" dur="2.4s" repeatCount="indefinite"/></circle>';
   } else {
     s = common + '<circle cx="100" cy="40" r="12" fill="#1d6fe0"/><rect x="90" y="52" width="20" height="40" rx="10" fill="#1d6fe0"/>';
   }
