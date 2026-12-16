@@ -1,5 +1,5 @@
 {
-  "assetVersion": "2.3",
-  "notes": "目标换成「薄肌」三天居家计划（周一腿臀+核心、周三全身推+腿、周五腿臀+心肺），加了每天顺手做（凯格尔、快走、久坐起身）。",
+  "assetVersion": "2.4",
+  "notes": "新增补卡功能：记录页点「补卡」选过去某一天补记，点本周日期也能给没打卡的那天补卡。",
   "files": ["index.html", "guide-data.js", "guide-img.js", "guide.js", "diet.js"]
 }

@@ -21,6 +21,8 @@
   .head-date strong{display:block; color:var(--ink); font-size:16px;}
   main{max-width:560px; margin:0 auto; padding:16px 16px calc(96px + env(safe-area-inset-bottom, 0px));}
   .card{background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg); padding:16px; margin:0 0 16px;}
+  .card-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;}
+  .card-head h2{margin:0;}
   h2{font-size:16px; line-height:1.35; margin:0 0 12px; font-weight:700;}
   .muted{color:var(--mut); font-size:13px;}
   .small{font-size:13px;}
@@ -253,7 +255,7 @@
       <div id="weekSummary"></div>
     </div>
     <div class="card">
-      <h2>打卡记录</h2>
+      <div class="card-head"><h2>打卡记录</h2><button type="button" class="small ghost" onclick="openMakeup()">补卡</button></div>
       <div id="logList"></div>
     </div>
     <div class="card">
@@ -327,6 +329,9 @@
 <div class="modal hidden" id="dayModal" onclick="if(event.target===this) closeDayView()">
   <div class="sheet" id="daySheet"></div>
 </div>
+<div class="modal hidden" id="makeupModal" onclick="if(event.target===this) closeMakeup()">
+  <div class="sheet" id="makeupSheet"></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="guide-data.js"></script>
@@ -335,7 +340,7 @@
 <script src="diet.js"></script>
 <script>
 var LS_KEY = "fitness_checkin_v1";
-var ASSET_VERSION = "2.3";
+var ASSET_VERSION = "2.4";
 var state = { profile:{}, logs:[], workouts:{}, reminder:{ enabled:false, time:"19:30" } };
 
 function load(){ try{ var s = localStorage.getItem(LS_KEY); if(s){ var o = JSON.parse(s); if(o && typeof o === "object") state = Object.assign(state, o); } }catch(e){} }
@@ -493,7 +498,7 @@ var DAILY = {
   ]
 };
 
-var sel = { goal:"薄肌", days:3, equip:["无器械"], todayCats:[] };
+var sel = { goal:"薄肌", days:3, equip:["无器械"], todayCats:[], makeupCats:[] };
 
 /* ---------- 计划生成 ---------- */
 function currentProfile(){
@@ -723,6 +728,72 @@ function workoutSetsText(ex){
     return t || "-";
   }).join(" / ");
 }
+function yesterdayStr(){
+  var d = new Date(); d.setDate(d.getDate() - 1); return todayStr(d);
+}
+function defaultMakeupDate(){
+  var y = new Date(); y.setDate(y.getDate() - 1);
+  for(var i=0;i<14;i++){
+    var ds = todayStr(y);
+    if(!isDone(ds)) return ds;
+    y.setDate(y.getDate() - 1);
+  }
+  return todayStr(y);
+}
+function openMakeup(ds){
+  if(!ds) ds = defaultMakeupDate();
+  var html = '<div class="sheet-head"><h2>补卡</h2><button type="button" class="sheet-close" onclick="closeMakeup()">关闭</button></div>';
+  html += '<label for="mDate">补哪一天</label><input type="date" id="mDate" max="' + yesterdayStr() + '" value="' + ds + '" onchange="onMakeupDateChange(this.value)">';
+  html += '<div class="muted small" id="mDayHint" style="margin-top:6px;"></div>';
+  html += '<div class="row"><div><label for="mWeight">体重 (kg)</label><input id="mWeight" type="number" inputmode="decimal" step="0.1" placeholder="可不填"></div><div><label for="mSleep">睡眠 (小时)</label><input id="mSleep" type="number" inputmode="decimal" step="0.5" placeholder="可不填"></div></div>';
+  html += '<label>练了什么部位</label><div class="chips" id="mCats"></div>';
+  html += '<label for="mNote">备注</label><textarea id="mNote" placeholder="如：那天练了腿，感觉还行"></textarea>';
+  html += '<button type="button" onclick="saveMakeup()" style="margin-top:14px;">保存补卡</button>';
+  html += '<div class="muted small" style="margin-top:8px;">补卡会记到选的这一天，原来的记录会保留。今天请直接用「快速打卡」。</div>';
+  $("makeupSheet").innerHTML = html;
+  $("makeupModal").classList.remove("hidden");
+  onMakeupDateChange(ds, false);
+}
+function onMakeupDateChange(ds, keepCats){
+  if(!ds){
+    var f = $("mDate"); if(f) f.value = yesterdayStr();
+    ds = yesterdayStr();
+  }
+  var d = new Date(ds + "T12:00:00");
+  var day = weekPlan()[dowIdx(d)];
+  var ex = findLog(ds);
+  var hint = day.rest ? "这天是休息日" : "当天计划：" + day.title;
+  if(ex) hint += "（这天已有记录，保存会更新）";
+  var hintEl = $("mDayHint"); if(hintEl) hintEl.textContent = hint;
+  if(keepCats) return;
+  sel.makeupCats = (ex && ex.cats && ex.cats.length) ? ex.cats.slice() : (day.parts ? day.parts.slice() : []);
+  chips("mCats", CATS, sel.makeupCats, function(v){ sel.makeupCats = v; }, true);
+  if($("mWeight")) $("mWeight").value = ex && ex.weight ? ex.weight : "";
+  if($("mSleep")) $("mSleep").value = ex && ex.sleep ? ex.sleep : "";
+  if($("mNote")) $("mNote").value = ex && ex.note ? ex.note : "";
+}
+function closeMakeup(){ $("makeupModal").classList.add("hidden"); }
+function saveMakeup(){
+  var ds = $("mDate").value;
+  if(!ds){ toast("先选要补哪一天"); return; }
+  if(ds >= todayStr()){ toast("今天请用「快速打卡」"); return; }
+  var d = new Date(ds + "T12:00:00");
+  var day = weekPlan()[dowIdx(d)];
+  var log = findLog(ds) || { date: ds };
+  log.trained = true;
+  var w = $("mWeight").value.trim(); if(w !== "") log.weight = w;
+  var s = $("mSleep").value.trim(); if(s !== "") log.sleep = s;
+  log.cats = sel.makeupCats.length ? sel.makeupCats.slice() : day.parts.slice();
+  log.note = $("mNote").value.trim();
+  if(!day.rest) log.planTitle = day.title;
+  log.makeup = true;
+  var i = state.logs.findIndex(function(l){ return l.date === ds; });
+  if(i >= 0) state.logs[i] = log; else state.logs.push(log);
+  save();
+  closeMakeup();
+  renderAll(); renderLogList();
+  toast("补卡成功：" + ds);
+}
 function openDayView(ds){
   var d = new Date(ds + "T12:00:00");
   var i = dowIdx(d);
@@ -753,6 +824,7 @@ function openDayView(ds){
     if(log.sleep) bits.push("睡眠 " + log.sleep + "h");
     if(log.cats && log.cats.length) bits.push(log.cats.join("、"));
     html += '<div style="margin-top:6px;"><span class="tag ' + (log.trained ? 'ok' : '') + '">' + (log.trained ? '已训练' : '未训练') + '</span>'
+      + (log.makeup ? ' <span class="tag acc">补卡</span>' : '')
       + (bits.length ? ' <span class="muted small">' + esc(bits.join(" · ")) + '</span>' : '') + '</div>';
     if(log.planTitle) html += '<div class="muted small" style="margin-top:4px;">' + esc(log.planTitle) + '</div>';
     if(log.note) html += '<div class="log-note">' + esc(log.note) + '</div>';
@@ -766,13 +838,16 @@ function openDayView(ds){
     });
     html += '</div>';
   }
+  if(ds < todayStr()){
+    html += '<button type="button" class="ghost" style="margin-top:14px;" onclick="closeDayView();openMakeup(\'' + ds + '\')">' + (log ? '修改这天的记录' : '给这天补卡') + '</button>';
+  }
   $("daySheet").innerHTML = html;
   $("dayModal").classList.remove("hidden");
 }
 function closeDayView(){ $("dayModal").classList.add("hidden"); }
 function renderLogList(){
   if(!state.logs.length){
-    $("logList").innerHTML = '<div class="muted">还没有打卡记录，今天开始第一天吧。</div>';
+    $("logList").innerHTML = '<div class="muted">还没有打卡记录，今天开始第一天吧；忘了打卡可以点上面的「补卡」。</div>';
   } else {
     var items = state.logs.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }).map(function(l){
       var w = state.workouts[l.date];
@@ -785,6 +860,7 @@ function renderLogList(){
       if(l.cats && l.cats.length) bits.push(l.cats.join("、"));
       if(sets) bits.push("共 " + sets + " 组");
       return '<div class="log-item"><div class="log-head"><strong>' + l.date + '</strong><span class="tag ' + (l.trained ? 'ok' : '') + '">' + (l.trained ? '已训练' : '未训练') + '</span></div>'
+        + (l.makeup ? '<div><span class="tag acc">补卡</span></div>' : '')
         + (bits.length ? '<div class="muted small">' + esc(bits.join(" · ")) + '</div>' : '')
         + (l.note ? '<div class="log-note">' + esc(l.note) + '</div>' : '')
         + '<div style="display:flex; gap:8px; margin-top:8px;">'
@@ -945,6 +1021,7 @@ function clearAll(){
   if(!confirm("确定清空所有记录和档案？此操作不可恢复。")) return;
   state = { profile:{}, logs:[], workouts:{}, reminder:{ enabled:false, time:"19:30" } };
   sel.todayCats = [];
+  sel.makeupCats = [];
   save(); fillProfileForm(); initChips(); renderAll(); fillReminderForm();
   renderLogList(); toast("已清空");
 }
