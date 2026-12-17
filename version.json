@@ -1,5 +1,5 @@
 {
-  "assetVersion": "2.6",
-  "notes": "打卡和补卡改成直接给训练项目打勾（训练日练的动作、休息日顺手做的项目），不再选部位；右上角新增刷新按钮，页面顶部下拉也能刷新。",
+  "assetVersion": "2.7",
+  "notes": "修复在 AI 对话列表里往上翻历史时会误触发下拉刷新：只有在页面本身滑到顶部、且不是滑动内部列表/弹层时才刷新。",
   "files": ["index.html", "guide-data.js", "guide-img.js", "guide.js", "diet.js"]
 }

@@ -364,7 +364,7 @@
 <script src="diet.js"></script>
 <script>
 var LS_KEY = "fitness_checkin_v1";
-var ASSET_VERSION = "2.6";
+var ASSET_VERSION = "2.7";
 var state = { profile:{}, logs:[], workouts:{}, reminder:{ enabled:false, time:"19:30" } };
 
 function load(){ try{ var s = localStorage.getItem(LS_KEY); if(s){ var o = JSON.parse(s); if(o && typeof o === "object") state = Object.assign(state, o); } }catch(e){} }
@@ -1011,9 +1011,22 @@ function refreshApp(){
   location.reload();
 }
 var _pullY = null;
+function inScrollable(el){
+  while(el && el !== document.body && el !== document.documentElement){
+    try{
+      var cs = window.getComputedStyle(el);
+      var oy = cs.overflowY;
+      if((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return true;
+    }catch(e){}
+    el = el.parentElement;
+  }
+  return false;
+}
 document.addEventListener("touchstart", function(e){
   try{
-    if(window.scrollY <= 0 && e.touches.length === 1 && !document.querySelector(".modal:not(.hidden)")) _pullY = e.touches[0].clientY;
+    var t = e.target;
+    if(t && t.closest && t.closest("textarea, input, .modal")) _pullY = null;
+    else if(window.scrollY <= 0 && e.touches.length === 1 && !document.querySelector(".modal:not(.hidden)") && !inScrollable(t)) _pullY = e.touches[0].clientY;
     else _pullY = null;
   }catch(err){ _pullY = null; }
 }, { passive:true });
